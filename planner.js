@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.6.0';
+  var VERSION = '1.7.0';
 
   var DEFAULT_CFG = {
     focusMax: 6,
@@ -308,27 +308,40 @@
   function findId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === id) return list[i]; return null; }
   // Effets d'un créneau coché. opts : { results: {id: 'ok'|'fragile'|'rate'} pour les séances et les erreurs,
   // ressenti: 'court'|'prevu'|'long' (ajuste le travail restant d'un DM ou d'une tâche), errors: [...] }.
+  // opts : results (séance ou erreur → rate/fragile/ok, ou skip = pas eu le temps), reel (minutes réellement passées),
+  // accompli (part de la tâche faite, en minutes prévues), pasFini, errors. Rend aussi « effet » (pour annuler exactement).
   function doneEffects(b, done, lessons, items, date, cfg, opts) {
     cfg = withDefaults(cfg);
     opts = opts || {};
-    var res = opts.results || {}, out = { lessons: [], items: [], errors: [] };
+    var res = opts.results || {}, out = { lessons: [], items: [], errors: [] }, pasFini = !!opts.pasFini;
     if (!b) return out;
     if (done && (b.kind === 'j0' || b.kind === 'sr' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro')) (b.lessons || []).forEach(function (l) {
-      var L = findId(lessons, l.id);
-      if (L && L.lastDone !== date) out.lessons.push({ id: L.id, upd: reviewLesson(L, res[l.id] || 'ok', date, cfg) });
+      var L = findId(lessons, l.id), r = res[l.id] || (pasFini ? null : 'ok');
+      if (L && r && r !== 'skip' && L.lastDone !== date) out.lessons.push({ id: L.id, upd: reviewLesson(L, r, date, cfg) });
     });
     if (done && b.kind === 'err') (b.refs || []).forEach(function (rid) {
-      var E = findId(opts.errors, rid);
-      if (E && E.lastDone !== date) out.errors.push({ id: E.id, upd: reviewError(E, res[rid] !== 'rate', date, cfg) });
+      var E = findId(opts.errors, rid), r = res[rid] || (pasFini ? null : 'ok');
+      if (E && r && r !== 'skip' && E.lastDone !== date) out.errors.push({ id: E.id, upd: reviewError(E, r !== 'rate', date, cfg) });
     });
     if (b.kind === 'dm' || b.kind === 'todo') (b.refs || []).forEach(function (rid) {
       var it = findId(items, rid); if (!it) return;
-      var doneMin = Math.max(0, (it.doneMin || 0) + (done ? 1 : -1) * (b.minutes || 0)), upd = { doneMin: doneMin };
-      var est = it.estMin || (it.type === 'dm' ? cfg.dm.defaultEstMin : cfg.todo.defaultEstMin);
-      if (done && opts.ressenti === 'court') upd.estMin = Math.max(doneMin, est - Math.round((b.minutes || 0) * 0.25));
-      if (done && opts.ressenti === 'long') upd.estMin = est + Math.round((b.minutes || 0) * 0.5);
+      var est = it.estMin || (it.type === 'dm' ? cfg.dm.defaultEstMin : cfg.todo.defaultEstMin), upd;
+      if (done) {
+        // Le temps réel compte ; l'estimation du devoir suit l'écart entre le temps passé et ce qui a été fait.
+        var pm = b.minutes || 0, sp = opts.reel != null ? opts.reel : pm, acc = opts.accompli != null ? opts.accompli : pm;
+        var dEst = Math.abs(sp - acc) >= 5 ? sp - acc : 0;
+        if (opts.reel == null && opts.ressenti === 'court') dEst = -Math.round(pm * 0.25);
+        if (opts.reel == null && opts.ressenti === 'long') dEst = Math.round(pm * 0.5);
+        upd = { doneMin: Math.max(0, (it.doneMin || 0) + sp) };
+        if (dEst) upd.estMin = Math.max(upd.doneMin, est + dEst);
+        out.effet = { doneMin: sp, estMin: dEst };
+      } else {
+        var e = b.effet || { doneMin: b.minutes || 0, estMin: 0 };
+        upd = { doneMin: Math.max(0, (it.doneMin || 0) - (e.doneMin || 0)) };
+        if (e.estMin) upd.estMin = Math.max(upd.doneMin, est - e.estMin);
+      }
       if (it.type === 'todo' || it.type === 'admin') {
-        if (done && doneMin >= (upd.estMin || est)) upd.status = 'done';
+        if (done && !pasFini && upd.doneMin >= (upd.estMin || est)) upd.status = 'done';
         if (!done && it.status === 'done') upd.status = 'open';
       }
       out.items.push({ id: it.id, upd: upd });
@@ -553,21 +566,22 @@
   // Le choix se fait par priorité, la pose dans l'ordre des genres (cours du jour d'abord…). Les longues pauses
   // peuvent faire déborder une tâche importante posée en dernier : on réserve alors ce temps et on recommence,
   // pour que ce soit toujours le moins prioritaire qui saute.
-  function allocate(free, cands, cfg, fill) {
+  function allocate(free, cands, cfg, fill, deja) {
     var reserve = 0, res, i;
     for (i = 0; i < 6; i++) {
-      res = allocateOnce(free, cands, cfg, fill, reserve);
+      res = allocateOnce(free, cands, cfg, fill, reserve, deja);
       var placed = res.blocks.filter(function (b) { return b.kind !== 'pause'; });
       if (!placed.length || !res.pending.length) break;
       var minP = Math.min.apply(null, placed.map(function (b) { return b.priority; }));
       var inv = res.pending.filter(function (c) { return c.priority > minP; });
       if (!inv.length) break;
-      reserve += inv.reduce(function (a, c) { return a + c.minutes + cfg.pauseMin; }, 0);
+      reserve += inv.reduce(function (a, c) { return a + c.minutes; }, 0);
     }
     return res;
   }
-  function allocateOnce(free, cands, cfg, fill, reserve) {
-    var pause = cfg.pauseMin, total = Math.max(0, free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0) - (reserve || 0)), used = 0;
+  // Pas de petites pauses entre les tâches (2.10) : seulement une vraie pause après longPause.afterMin de travail d'affilée.
+  function allocateOnce(free, cands, cfg, fill, reserve, deja) {
+    var pause = 0, total = Math.max(0, free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0) - (reserve || 0)), used = 0;
     fill = fill == null ? 1 : fill;
     var chosen = [], overflow = [];
     cands.slice().sort(function (a, b) { return b.priority - a.priority; }).forEach(function (c) {
@@ -593,14 +607,12 @@
       for (var i = 1; i <= parts; i++) { var m = Math.min(each, rest); rest -= m; if (m > 0) queue.push(merge(c, { minutes: m, part: i, parts: parts })); }
     });
     var blocks = [], pending = queue, prev = null;
-    var lp = cfg.longPause || { afterMin: 9999, min: pause }, since = 0;
-    free.forEach(function (f) {
+    var lp = cfg.longPause || { afterMin: 9999, min: 25 }, since = 0;
+    free.forEach(function (f, fi) {
       var t = f[0], first = true;
-      since = 0;
+      since = fi === 0 ? (deja || 0) : 0;
       while (pending.length) {
-        // Deux créneaux du même genre (cours du jour, révisions, erreurs) s'enchaînent sans pause.
-        var chain = !first && prev && CHAIN[prev] && pending[0].kind === prev && since < lp.afterMin;
-        var gap = first || chain ? 0 : (since >= lp.afterMin ? Math.max(pause, lp.min) : pause), room = f[1] - t - gap, idx = -1, j;
+        var gap = pending.length && pauseAvant(since, pending[0].minutes, lp) ? lp.min : 0, room = f[1] - t - gap, idx = -1, j;
         for (j = 0; j < pending.length; j++) if (pending[j].minutes <= room) { idx = j; break; }
         var c;
         if (idx >= 0) c = pending.splice(idx, 1)[0];
@@ -613,7 +625,7 @@
           if (p.minutes - m >= 10) pending[sj] = merge(p, { minutes: p.minutes - m });
           else pending.splice(sj, 1);
         }
-        if (gap) { blocks.push({ kind: 'pause', start: t, end: t + gap, minutes: gap, long: gap > pause }); if (gap > pause) since = 0; }
+        if (gap) { blocks.push({ kind: 'pause', start: t, end: t + gap, minutes: gap, long: true }); since = 0; }
         blocks.push(merge(c, { start: t + gap, end: t + gap + c.minutes }));
         t += gap + c.minutes;
         since += c.minutes;
@@ -644,6 +656,246 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- au fil de la soirée (2.10)
+  // Vassil décide quand il change de tâche : la tâche en cours l'attend ; « Fait » ou « Pas fini » font repartir la
+  // suite de l'heure du clic, dans le même ordre ; ce qui ne rentre plus passe en « Ne rentre plus ce soir »
+  // (le moins important d'abord) ; une vraie pause seulement quand il le faut.
+  var OBLIGATOIRE = 90;   // préparation de la colle, DM pour demain, DS ou interro proche, cours du jour
+  function intervallesPlan(p) { return ((p.free && p.free.length ? p.free : p.windows) || []).map(function (f) { return [hm(f[0]), hm(f[1])]; }); }
+  function finSoiree(p) { var f = intervallesPlan(p); return f.length ? f[f.length - 1][1] : null; }
+  function parDebut(a, b) { return (hm(a.start) - hm(b.start)) || ((a.rang || 0) - (b.rang || 0)); }
+  function taches(p) { return (p.blocks || []).filter(function (b) { return b.kind !== 'pause'; }); }
+  function premiereAFaire(p) { var t = taches(p).filter(function (b) { return !b.done && !b.hors; }).sort(parDebut); return t[0] || null; }
+  function enCours(p, t) { var b = premiereAFaire(p); return b && hm(b.start) <= t ? b : null; }
+
+  // Minutes de travail d'affilée juste avant t (une coupure de 15 min ou une vraie pause remet à zéro).
+  // Faut-il une vraie pause avant une tâche de m minutes, après « since » minutes de travail d'affilée ?
+  // Oui au-delà de afterMin, ou si la tâche ferait dépasser afterMin de plus de 30 min (pas 2 h 30 sans s'arrêter).
+  function pauseAvant(since, m, lp) { return since >= lp.afterMin || (since >= lp.afterMin / 2 && since + m > lp.afterMin + 30); }
+  function travailContinu(blocks, t, idEnCours) {
+    var iv = [];
+    (blocks || []).forEach(function (b) {
+      if (b.kind === 'pause' || b.hors) return;
+      if (b.done) iv.push([hm(b.start), Math.min(hm(b.end), t)]);
+      else if (idEnCours && b.id === idEnCours) iv.push([hm(b.start), t]);
+    });
+    iv = iv.filter(function (x) { return x[0] < x[1]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var cont = 0, bord = t;
+    for (var i = 0; i < iv.length; i++) {
+      if (bord - iv[i][1] >= 15) break;
+      cont += iv[i][1] - Math.max(iv[i][0], 0); bord = iv[i][0];
+    }
+    return cont;
+  }
+
+  // Pose les tâches dans l'ordre, à partir de « depuis », dans les créneaux libres.
+  function poser(liste, free, depuis, cont, lp) {
+    var iv = free.filter(function (f) { return f[1] > depuis; }).map(function (f) { return [Math.max(f[0], depuis), f[1]]; });
+    var out = [], dehors = [], k = 0, t = depuis;
+    for (var i = 0; i < liste.length; i++) {
+      var c = liste[i], ok = false;
+      while (k < iv.length) {
+        if (t < iv[k][0]) { if (iv[k][0] - t >= 15) cont = 0; t = iv[k][0]; }
+        var pz = pauseAvant(cont, c.minutes, lp) ? lp.min : 0;
+        if (t + pz + c.minutes <= iv[k][1]) {
+          if (pz) { out.push({ kind: 'pause', start: t, end: t + pz, minutes: pz, long: true }); t += pz; cont = 0; }
+          out.push(merge(c, { start: t, end: t + c.minutes })); t += c.minutes; cont += c.minutes; ok = true; break;
+        }
+        k++;
+      }
+      if (!ok) dehors.push(c);
+    }
+    return { blocs: out, dehors: dehors };
+  }
+  function inserer(liste, h) { var out = liste.slice(), i = 0; while (i < out.length && (out[i].rang || 0) <= (h.rang || 0)) i++; out.splice(i, 0, h); return out; }
+  // Fait rentrer ce qui peut : le moins important saute d'abord ; ce qui a sauté revient s'il reste de la place,
+  // le plus important d'abord, quitte à être raccourci (devoirs, tâches, exercices).
+  function caser(liste, free, depuis, cont, lp) {
+    var garde = liste.slice(), sortis = [], i, n;
+    for (n = 0; n < 80 && garde.length; n++) {
+      if (!poser(garde, free, depuis, cont, lp).dehors.length) break;
+      var v = 0;
+      for (i = 1; i < garde.length; i++) if ((garde[i].priority || 0) <= (garde[v].priority || 0)) v = i;
+      sortis.push(garde.splice(v, 1)[0]);
+    }
+    sortis.sort(function (a, b) { return ((b.priority || 0) - (a.priority || 0)) || ((a.rang || 0) - (b.rang || 0)); });
+    var hors = [];
+    sortis.forEach(function (h) {
+      var essai = inserer(garde, h);
+      if (!poser(essai, free, depuis, cont, lp).dehors.length) { garde = essai; return; }
+      if (/^(dm|todo|td)$/.test(h.kind)) {
+        for (var m = down5(h.minutes - 5); m >= 15; m -= 5) {
+          essai = inserer(garde, merge(h, { minutes: m }));
+          if (!poser(essai, free, depuis, cont, lp).dehors.length) { garde = essai; hors.push(merge(h, { minutes: h.minutes - m, resteDe: h.id })); return; }
+        }
+      }
+      hors.push(h);
+    });
+    return { blocs: poser(garde, free, depuis, cont, lp).blocs, hors: hors };
+  }
+
+  // Heure à laquelle il faut passer à la suite pour que « need » minutes tiennent encore avant la fin de la soirée.
+  function heureLimite(free, need) {
+    for (var k = free.length - 1; k >= 0; k--) { var d = free[k][1] - free[k][0]; if (d >= need) return free[k][1] - need; need -= d; }
+    return free.length ? free[0][0] : null;
+  }
+  function besoin(liste, lp) { var m = liste.reduce(function (a, x) { return a + x.minutes; }, 0); return m + Math.floor(m / lp.afterMin) * lp.min; }
+  // Pour chaque tâche : jusqu'à quelle heure on peut la prolonger sans perdre une tâche indispensable de la suite.
+  function poserLimites(blocks, free, cfg) {
+    var lp = (cfg && cfg.longPause) || { afterMin: 110, min: 25 };
+    blocks.forEach(function (b) { delete b.limite; delete b.limitePour; });
+    var t = blocks.filter(function (b) { return b.kind !== 'pause' && !b.done && !b.hors; }).sort(parDebut);
+    t.forEach(function (b, i) {
+      var apres = t.slice(i + 1).filter(function (x) { return (x.priority || 0) >= OBLIGATOIRE; });
+      if (!apres.length) return;
+      var h = heureLimite(free, besoin(apres, lp));
+      if (h == null) return;
+      b.limite = fmtHM(h);
+      b.limitePour = apres.slice(0, 3).map(function (x) { return x.title; });
+    });
+  }
+
+  // Refait la suite du plan à partir de opts.depuis (minutes). opts.enCours : tâche commencée qui continue (affichage
+  // d'un dépassement) ; opts.suite : fin d'une tâche pas finie, à remettre en fin de soirée.
+  function reorganiser(p, opts) {
+    var cfg = withDefaults(opts.cfg || {}), lp = cfg.longPause || { afterMin: 110, min: 25 };
+    var depuis = opts.depuis, free = intervallesPlan(p), seq = p.seq || 0, enC = opts.enCours || null;
+    var tout = p.blocks || [];
+    var gardes = tout.filter(function (b) { return b.kind === 'pause' ? (b.long && hm(b.end) <= depuis) : (b.done || b.id === enC); }).map(function (b) { return merge(b, {}); });
+    var todo = tout.filter(function (b) { return b.kind !== 'pause' && !b.done && b.id !== enC; }).map(function (b, i) {
+      var c = merge(b, {}); delete c.hors; delete c.limite; delete c.limitePour;
+      if (c.rang == null) c.rang = 500 + i;
+      if (c.priority == null) c.priority = PRIO_DEFAUT[c.kind] || 50;
+      return c;
+    });
+    if (opts.suite) {
+      var mr = todo.concat(gardes).reduce(function (a, b) { return Math.max(a, b.rang || 0); }, 0);
+      todo.push(merge(opts.suite, { rang: mr + 1 }));
+    }
+    // un morceau mis de côté rejoint sa tâche
+    var parId = {};
+    todo.forEach(function (b) { if (!b.resteDe) parId[b.id] = b; });
+    todo = todo.filter(function (b) {
+      if (!b.resteDe) return true;
+      var src = parId[b.resteDe];
+      if (src) { src.minutes += b.minutes; return false; }
+      delete b.resteDe; return true;
+    });
+    todo.sort(function (a, b) { return a.rang - b.rang; });
+    var r = caser(todo, free, depuis, travailContinu(tout, depuis, enC), lp);
+    var placed = r.blocs.map(function (b) {
+      var o = merge(b, { start: fmtHM(b.start), end: fmtHM(b.end) });
+      if (o.kind === 'pause') o.id = 'q' + (++seq);
+      return o;
+    });
+    var fin = free.length ? fmtHM(Math.max(depuis, free[free.length - 1][1])) : fmtHM(depuis);
+    var hors = r.hors.map(function (b) {
+      var o = merge(b, { start: fin, end: fin, hors: true });
+      if (o.resteDe) o.id = 'n' + (++seq);
+      return o;
+    });
+    gardes.sort(parDebut);
+    var blocks = gardes.concat(placed, hors);
+    poserLimites(blocks, free, cfg);
+    var libre = free.reduce(function (a, f) { return a + Math.max(0, f[1] - Math.max(f[0], depuis)); }, 0);
+    var prevu = placed.reduce(function (a, b) { return a + b.minutes; }, 0);
+    var out = merge(p, { seq: seq, marge: Math.max(0, libre - prevu) });
+    out.blocks = blocks;
+    out.minutes = blocks.filter(function (b) { return b.kind !== 'pause' && !b.hors; }).reduce(function (a, b) { return a + b.minutes; }, 0);
+    return out;
+  }
+
+  // Affichage pendant un dépassement : la tâche en cours attend, la suite part de maintenant (rien n'est enregistré).
+  function apercu(p, t, cfg) {
+    var c = enCours(p, t);
+    if (!c || hm(c.end) >= t) return null;
+    var r = reorganiser(p, { depuis: t, enCours: c.id, cfg: cfg });
+    var lp = withDefaults(cfg).longPause;
+    var apres = r.blocks.filter(function (b) { return b.kind !== 'pause' && !b.done && !b.hors && b.id !== c.id && (b.priority || 0) >= OBLIGATOIRE; });
+    var lim = apres.length ? heureLimite(intervallesPlan(p), besoin(apres, lp)) : null;
+    return { plan: r, id: c.id, depasse: t - hm(c.end), limite: lim == null ? null : fmtHM(lim), limitePour: apres.slice(0, 3).map(function (x) { return x.title; }) };
+  }
+
+  function messageSuite(p, t, suiteId, kindSuite, dejaHors, cont, lp) {
+    var bl = p.blocks || [], parts = [];
+    var apres = bl.filter(function (x) { return !x.hors && !x.done && hm(x.start) >= t; }).sort(function (a, b) { return hm(a.start) - hm(b.start); });
+    var next = apres.filter(function (x) { return x.kind !== 'pause'; })[0];
+    var pz = apres[0] && apres[0].kind === 'pause' ? apres[0] : null;
+    if (pz) parts.push('Vraie pause de ' + pz.minutes + ' min : tu travailles depuis ' + fmtDur(cont) + '. Lève-toi, mange un truc. Reprise à ' + pz.end + (next ? ' avec ' + next.title : '') + '.');
+    else if (next) parts.push('Maintenant : ' + next.title + ', jusqu’à ' + next.end + '.');
+    else parts.push('Plus rien de prévu ce soir.');
+    if (suiteId) {
+      var s = findId(bl, suiteId);
+      if (s && !s.hors) parts.push('La fin revient à ' + s.start + '.');
+      else parts.push('Pas la place ce soir pour la fin' + (/^(dm|todo)$/.test(kindSuite) ? ' : elle passe aux jours suivants.' : /^(sr|err|colle|ds|interro|j0)$/.test(kindSuite) ? ' : ce qui n’est pas revu revient les jours suivants.' : '.'));
+    }
+    var nouveaux = bl.filter(function (x) { return x.hors && !x.done && !dejaHors[x.id] && x.id !== suiteId; });
+    if (nouveaux.length) parts.push('Ne rentre plus ce soir : ' + nouveaux.map(function (x) { return x.title + ' (' + fmtDur(x.minutes) + ')'; }).join(', ') + '.');
+    return parts.join(' ');
+  }
+
+  // Coche (« fait »), « pasfini » ou décoche (« annuler ») une tâche. ctx : { now (minutes), nowIso, aujourdhui, cfg,
+  // lessons, items, errors, results, via, ressenti }. Rend { plan, lessons, items, errors, message, deja }.
+  function terminer(p0, id, mode, ctx) {
+    var cfg = withDefaults(ctx.cfg || {}), lp = cfg.longPause || { afterMin: 110, min: 25 };
+    var p = JSON.parse(JSON.stringify(p0)), b = findId(p.blocks, id);
+    var out = { plan: null, lessons: [], items: [], errors: [], message: '' };
+    if (!b || b.kind === 'pause') return out;
+    var fait = mode !== 'annuler';
+    if (!!b.done === fait) { out.deja = true; return out; }
+    var t = ctx.now, fin = finSoiree(p), prem = premiereAFaire(p);
+    var avance = fait && !!ctx.aujourdhui && !!prem && prem.id === b.id && fin != null && t < fin;
+    var res = ctx.results || {}, reel = null, suite = null, accompli = null;
+    if (fait) {
+      if (avance && hm(b.start) <= t) { reel = t - hm(b.start); b.end = fmtHM(t); }
+      b.done = true; b.doneAt = ctx.nowIso || null;
+      if (ctx.via) b.doneVia = ctx.via;
+      if (reel != null) b.reel = reel;
+      delete b.hors;
+      if (mode === 'pasfini') {
+        b.pasFini = true;
+        var pm = b.minutes || 0, sp = reel != null ? reel : pm, lsn = b.lessons || [], avecSeances = /^(j0|sr|colle|ds|interro)$/.test(b.kind) && lsn.length;
+        var errs = b.kind === 'err' ? (b.refs || []) : [], restL = [], restE = [], r = 0;
+        if (avecSeances) { restL = lsn.filter(function (l) { return !res[l.id] || res[l.id] === 'skip'; }); if (restL.length) r = clamp(up5(pm * restL.length / lsn.length), 10, Math.max(10, pm)); }
+        else if (errs.length) { restE = errs.filter(function (e) { return !res[e] || res[e] === 'skip'; }); if (restE.length) r = clamp(up5(pm * restE.length / errs.length), 10, Math.max(10, pm)); }
+        else r = sp < pm ? Math.max(10, up5(pm - sp)) : Math.max(15, up5(pm / 2));
+        accompli = Math.max(0, pm - r);
+        if (r > 0) {
+          p.seq = (p.seq || 0) + 1;
+          var base = String(b.title || '').replace(/ \(\d+\/\d+\)$/, '').replace(/ \(suite\)$/, '');
+          suite = { id: 'n' + p.seq, kind: b.kind, key: String(b.key || b.kind).split('#')[0] + '#suite', subject: b.subject || null, title: base + ' (suite)',
+            detail: b.detail || '', refs: errs.length ? restE : (b.refs || []), lessons: avecSeances ? restL : lsn, minutes: r, minMinutes: Math.min(15, r),
+            priority: b.priority != null ? b.priority : (PRIO_DEFAUT[b.kind] || 50), splittable: true, done: false };
+          if (b.subjects) suite.subjects = b.subjects;
+          if (errs.length) suite.errors = (b.errors || []).filter(function (e) { return restE.indexOf(e.id) >= 0; });
+          b.suiteId = suite.id;
+        }
+      }
+    }
+    var fx = doneEffects(b, fait, ctx.lessons, ctx.items, p.date, cfg, { results: res, errors: ctx.errors, reel: reel, accompli: accompli, pasFini: mode === 'pasfini', ressenti: ctx.ressenti });
+    out.lessons = fx.lessons; out.items = fx.items; out.errors = fx.errors;
+    if (fait) { if (fx.effet) b.effet = fx.effet; }
+    else {
+      // Décocher : on revient en arrière (et la fin d'une tâche « pas finie » disparaît si elle n'est pas faite).
+      if (b.suiteId) p.blocks = p.blocks.filter(function (x) { return x.id !== b.suiteId || x.done; });
+      b.done = false; b.doneAt = null;
+      ['pasFini', 'reel', 'effet', 'suiteId', 'doneVia', 'ressenti'].forEach(function (k) { delete b[k]; });
+    }
+    if (avance) {
+      var dejaHors = {};
+      taches(p).forEach(function (x) { if (x.hors) dejaHors[x.id] = 1; });
+      var cont = travailContinu(p.blocks, t);
+      p = reorganiser(p, { depuis: t, cfg: cfg, suite: suite });
+      out.message = messageSuite(p, t, suite && suite.id, suite && suite.kind, dejaHors, cont, lp);
+    } else if (suite) {
+      var f = fin != null ? fmtHM(fin) : b.end;
+      p.blocks.push(merge(suite, { start: f, end: f, hors: true, rang: 9999 }));
+      out.message = 'La fin de ' + suite.title.replace(/ \(suite\)$/, '') + ' attend dans « Ne rentre plus ce soir ».';
+    }
+    out.plan = p;
+    return out;
+  }
+
   // ---------------------------------------------------------------- plan du jour
   function plan(input) {
     var cfg = withDefaults(input.cfg), D = input.date;
@@ -665,11 +917,12 @@
     }
     if (input.minimal) built.candidates = minimalCandidates(built.candidates, cfg);
     var fill = input.minimal ? 1 : input.fill != null ? input.fill : cfg.fill;
-    var res = allocate(ft.free, built.candidates, cfg, fill);
-    var n = 0;
+    var res = allocate(ft.free, built.candidates, cfg, fill, input.dejaTravaille || 0);
+    var n = 0, rang = 0;
     var blocks = res.blocks.map(function (b) {
       var o = { id: b.kind === 'pause' ? 'p' + (++n) : 'b' + (++n), kind: b.kind, start: fmtHM(b.start), end: fmtHM(b.end), minutes: b.minutes, done: false };
       if (b.kind !== 'pause' && b.priority != null) o.priority = b.priority;
+      if (b.kind !== 'pause') o.rang = ++rang;
       if (b.long) o.long = true;
       if (b.kind !== 'pause') {
         o.key = b.key + (b.part ? '#' + b.part : '');
@@ -698,6 +951,7 @@
     var freeMin = ft.free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0);
     var usedMin = blocks.reduce(function (a, b) { return a + b.minutes; }, 0);
     if (input.minimal) notes.unshift('Plan minimal : seulement l’essentiel de ce soir. Le reste attend demain.');
+    poserLimites(blocks, ft.free, cfg);
     return {
       v: VERSION, date: D, day: info.type, dayLabel: info.label, minimal: !!input.minimal, marge: Math.max(0, freeMin - usedMin),
       windows: info.windows.map(function (w) { return [fmtHM(w[0]), fmtHM(w[1])]; }),
@@ -731,7 +985,7 @@
   }
   function calendarEvents(p, cfg) {
     cfg = withDefaults(cfg);
-    return (p.blocks || []).filter(function (b) { return b.kind !== 'pause'; }).map(function (b) {
+    return (p.blocks || []).filter(function (b) { return b.kind !== 'pause' && !b.hors; }).map(function (b) {
       var lines = (b.lessons || []).map(function (l) { return '• ' + label(cfg, l.subject) + ' — ' + l.label + ' (' + l.stage + ')'; });
       return {
         blockId: b.id, key: b.key,
@@ -766,6 +1020,8 @@
     reviewLesson: reviewLesson, classesOn: classesOn, newLesson: newLesson, newReserve: newReserve, stageLabel: stageLabel, lessonLabel: lessonLabel,
     normalizeEvent: normalizeEvent, isVannaEvent: isVannaEvent, isColle: isColle, colleTeacher: colleTeacher, subjectOf: subjectOf,
     summaryText: summaryText, shortTitle: shortTitle, calendarEvents: calendarEvents, programmeFor: programmeFor,
+    terminer: terminer, reorganiser: reorganiser, apercu: apercu, enCours: enCours, premiereAFaire: premiereAFaire, travailContinu: travailContinu,
+    finSoiree: finSoiree, heureLimite: heureLimite, OBLIGATOIRE: OBLIGATOIRE,
     vannaMark: vannaMark, doneEffects: doneEffects, reminderArgs: reminderArgs, calendarColor: calendarColor, schoolColor: schoolColor,
     isSchoolEvent: isSchoolEvent, newError: newError, reviewError: reviewError, errorLabel: errorLabel, ERR_TYPES: ERR_TYPES,
     addDays: addDays, diffDays: diffDays, weekday: weekday, weekStart: weekStart, fmtDay: fmtDay, relDay: relDay,
