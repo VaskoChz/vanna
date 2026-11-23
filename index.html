@@ -370,7 +370,7 @@ function drawToday() {
   drawNouveautes();
   const plan = currentPlan();
   const info = P.dayInfo(S.D, S.cfg);
-  const evening = info.type === 'cours';
+  const evening = !!info.cours;
   $('#dayTitle').textContent = evening ? 'Ce soir' : info.type === 'vacances' ? (info.label || 'Vacances') : info.type === 'ferie' ? 'Jour férié' : 'Aujourd’hui';
   const banner = $('#dayBanner'), notes = $('#dayNotes'), tl = $('#timeline'), acts = $('#dayActions');
   banner.innerHTML = '';
@@ -448,7 +448,7 @@ function j0Parts(s) {
 function j0Form() {
   const subs = S.cfg.srSubjects.concat(['anglais', 'francais']).filter((v, i, a) => a.indexOf(v) === i);
   const wd = P.weekday(S.D), info = P.dayInfo(S.D, S.cfg);
-  const todays = info.type === 'cours' ? P.classesOn(wd, S.cfg).map(c => c.s) : [];
+  const todays = info.cours ? P.classesOn(wd, S.cfg).map(c => c.s) : [];
   return '<div class="j0form" id="j0form"><b>Qu’as-tu vu en cours aujourd’hui ?</b>' + subs.map(s =>
     '<div class="j0row"><label>' + '<input type="checkbox" data-s="' + s + '"' + (todays.indexOf(s) >= 0 ? ' checked' : '') + '>' + sw(s) + esc(subj(s).label) + '</label>' +
     '<input type="text" data-ch="' + s + '" placeholder="Chapitre" value="' + esc((S.cfg.current || {})[s] || '') + '">' +
@@ -1468,13 +1468,22 @@ async function syncCal(plan) {
 }
 async function replan(minimal) {
   await pullDone(true);
-  const old = currentPlan(), nm = nowMin(), keep = [];
+  const old = currentPlan(), base = b => (b.key || '').split('#')[0];
+  // Même mode qu'avant (simple recalcul, horaires du jour, programme) : on replace ce qui n'est pas coché.
+  // Passage au plan minimal ou retour au plan complet : on repart de tout.
+  const memeMode = minimal == null || !!(old && old.minimal) === !!minimal;
   if (minimal == null) minimal = !!(old && old.minimal);
-  if (old) old.blocks.forEach(b => { if (b.kind !== 'pause' && (b.done || P.hm(b.end) <= nm)) keep.push(b); });
-  const doneKeys = keep.filter(b => b.done).map(b => (b.key || '').split('#')[0]);
-  const fresh = P.plan({ date: S.D, now: P.parisNow().iso, cfg: S.cfgDoc || {}, items: S.items, lessons: S.lessons.filter(l => l.lastDone !== S.D), errors: S.errors.filter(e => e.lastDone !== S.D), events: S.events, doneKeys: doneKeys, minimal: minimal });
+  const work = old ? old.blocks.filter(b => b.kind !== 'pause') : [];
+  const keep = work.filter(b => b.done);
+  const reste = {};
+  work.forEach(b => { if (!b.done && b.key) reste[base(b)] = (reste[base(b)] || 0) + (b.minutes || 0); });
+  // Une tâche n'est finie que si toutes ses parties sont cochées.
+  const doneKeys = keep.map(base).filter((k, i, a) => a.indexOf(k) === i && !(reste[k] > 0));
+  const input = { date: S.D, now: P.parisNow().iso, arrondi: 'proche', cfg: S.cfgDoc || {}, items: S.items, lessons: S.lessons.filter(l => l.lastDone !== S.D), errors: S.errors.filter(e => e.lastDone !== S.D), events: S.events, doneKeys: doneKeys, minimal: minimal };
+  if (old && memeMode) { input.reste = reste; input.anciens = work; input.fill = 1; }
+  const fresh = P.plan(input);
   let n = 0;
-  const blocks = keep.map(b => Object.assign({}, b, { id: 'k' + (++n) })).concat(fresh.blocks.filter(b => !(b.kind !== 'pause' && doneKeys.indexOf((b.key || '').split('#')[0]) >= 0)).map(b => Object.assign({}, b, { id: (b.kind === 'pause' ? 'q' : 'r') + (++n) })));
+  const blocks = keep.slice().sort((a, b) => P.hm(a.start) - P.hm(b.start)).map(b => Object.assign({}, b, { id: 'k' + (++n) })).concat(fresh.blocks.filter(b => !(b.kind !== 'pause' && doneKeys.indexOf(base(b)) >= 0)).map(b => Object.assign({}, b, { id: (b.kind === 'pause' ? 'q' : 'r') + (++n) })));
   const plan = Object.assign({}, fresh, { blocks, minutes: blocks.filter(b => b.kind !== 'pause').reduce((a, b) => a + b.minutes, 0), source: 'app', cal: (S.plan && S.plan.cal) || {} });
   commitPlan(plan);
 }

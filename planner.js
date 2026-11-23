@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
 
   var DEFAULT_CFG = {
     focusMax: 6,
@@ -176,13 +176,15 @@
     var wd = weekday(date), hol = null, i, list = cfg.holidays || [];
     for (i = 0; i < list.length; i++) if (list[i] && list[i].from <= date && date <= list[i].to) { hol = list[i]; break; }
     var over = cfg.dayOverrides && cfg.dayOverrides[date], type, win;
+    // « cours » : jour de classe au lycée, même quand Vassil a changé ses horaires du jour (type « special »).
+    var cours = !hol && wd <= 5 && !publicHoliday(date);
     if (over) { type = 'special'; win = over.windows || []; }
     else if (hol) { type = 'vacances'; win = hol.windows || cfg.windows[7] || []; }
     else if (wd <= 5 && publicHoliday(date)) { type = 'ferie'; win = cfg.windows[7] || []; }
     else if (wd >= 6) { type = 'weekend'; win = cfg.windows[wd] || []; }
     else { type = 'cours'; win = cfg.windows[wd] || []; }
     return {
-      date: date, wd: wd, type: type, label: (over && over.label) || (hol && hol.label) || (type === 'ferie' ? 'Jour férié' : ''),
+      date: date, wd: wd, type: type, cours: cours, label: (over && over.label) || (hol && hol.label) || (type === 'ferie' ? 'Jour férié' : ''),
       windows: (win || []).map(function (w) { return [hm(w[0]), hm(w[1])]; }).filter(function (w) { return w[1] > w[0]; })
     };
   }
@@ -221,7 +223,7 @@
     var info = dayInfo(date, cfg);
     var free = subtract(info.windows, busyFor(date, input.events, input.items, cfg));
     if (input.now && input.now.slice(0, 10) === date) {
-      var t = up5(hm(input.now.slice(11, 16)));
+      var nm = hm(input.now.slice(11, 16)), t = input.arrondi === 'proche' ? Math.round(nm / 5) * 5 : up5(nm);
       free = free.map(function (f) { return [Math.max(f[0], t), f[1]]; }).filter(function (f) { return f[1] - f[0] >= 15; });
     }
     return { info: info, free: free };
@@ -354,7 +356,7 @@
     var items = (input.items || []).filter(function (i) { return !i.status || i.status === 'open'; });
     var pool = (input.lessons || []).filter(function (l) { return !l.status || l.status === 'active' || l.status === 'reserve'; });
     var lessons = pool.filter(function (l) { return l.status !== 'reserve'; });
-    var classDay = info.type === 'cours';
+    var classDay = !!info.cours;
     var taken = {};  // séances déjà prises par une colle ou un DS : pas deux fois dans la soirée
 
     // 1. Cours du jour (J0)
@@ -490,7 +492,7 @@
     if (post.length) notes.push(post.length + (post.length > 1 ? ' révisions reportées' : ' révision reportée') + ' à demain (plafond de ' + cfg.sr.capMin + ' min par jour).');
 
     // 7. Démarches et petites tâches
-    var softDay = info.type !== 'cours';
+    var softDay = !info.cours;
     items.filter(function (i) { return (i.type === 'todo' || i.type === 'admin') && (!i.start || i.start <= D); }).map(function (it) {
       var est = it.estMin || cfg.todo.defaultEstMin, rem = Math.max(0, est - (it.doneMin || 0));
       var dd = it.date ? diffDays(D, it.date) : null;
@@ -548,8 +550,24 @@
   }
 
   // ---------------------------------------------------------------- placement
+  // Le choix se fait par priorité, la pose dans l'ordre des genres (cours du jour d'abord…). Les longues pauses
+  // peuvent faire déborder une tâche importante posée en dernier : on réserve alors ce temps et on recommence,
+  // pour que ce soit toujours le moins prioritaire qui saute.
   function allocate(free, cands, cfg, fill) {
-    var pause = cfg.pauseMin, total = free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0), used = 0;
+    var reserve = 0, res, i;
+    for (i = 0; i < 6; i++) {
+      res = allocateOnce(free, cands, cfg, fill, reserve);
+      var placed = res.blocks.filter(function (b) { return b.kind !== 'pause'; });
+      if (!placed.length || !res.pending.length) break;
+      var minP = Math.min.apply(null, placed.map(function (b) { return b.priority; }));
+      var inv = res.pending.filter(function (c) { return c.priority > minP; });
+      if (!inv.length) break;
+      reserve += inv.reduce(function (a, c) { return a + c.minutes + cfg.pauseMin; }, 0);
+    }
+    return res;
+  }
+  function allocateOnce(free, cands, cfg, fill, reserve) {
+    var pause = cfg.pauseMin, total = Math.max(0, free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0) - (reserve || 0)), used = 0;
     fill = fill == null ? 1 : fill;
     var chosen = [], overflow = [];
     cands.slice().sort(function (a, b) { return b.priority - a.priority; }).forEach(function (c) {
@@ -603,7 +621,27 @@
         prev = c.kind;
       }
     });
-    return { blocks: blocks, overflow: overflow.concat(pending) };
+    return { blocks: blocks, overflow: overflow.concat(pending), pending: pending };
+  }
+
+  // ---------------------------------------------------------------- recalcul
+  var PRIO_DEFAUT = { colle: 100, j0: 95, interro: 92, ds: 90, err: 82, sr: 80, dm: 70, todo: 60, td: 10 };
+  function revenants(anciens, reste, have, items) {
+    var ouverts = {}, out = [], vus = {};
+    items.forEach(function (i) { if (!i.status || i.status === 'open') ouverts[i.id] = 1; });
+    anciens.forEach(function (b) {
+      if (!b || b.kind === 'pause' || b.done || !b.key) return;
+      var k = b.key.split('#')[0];
+      if (vus[k] || have[k] || !(reste[k] > 0)) return;
+      vus[k] = 1;
+      // Devoir, tâche ou épreuve fermés entre-temps : rien à replacer.
+      if (/^(dm|todo|ds|interro)$/.test(b.kind) && (b.refs || []).some(function (r) { return !ouverts[r]; })) return;
+      var m = reste[k];
+      out.push({ kind: b.kind, key: k, subject: b.subject || null, subjects: b.subjects, title: String(b.title || '').replace(/ \(\d+\/\d+\)$/, ''),
+        detail: b.detail || '', refs: b.refs || [], lessons: b.lessons || [], errors: b.errors,
+        minutes: m, minMinutes: Math.min(15, m), priority: b.priority != null ? b.priority : (PRIO_DEFAUT[b.kind] || 50), splittable: true });
+    });
+    return out;
   }
 
   // ---------------------------------------------------------------- plan du jour
@@ -613,11 +651,25 @@
     var built = buildCandidates(D, info, input, cfg);
     var doneKeys = input.doneKeys || [];
     if (doneKeys.length) built.candidates = built.candidates.filter(function (c) { return doneKeys.indexOf(c.key) < 0; });
+    // Recalcul : seulement ce qui restait à faire dans le plan (durée prévue au plus), plus ce qui est devenu urgent.
+    var reste = input.reste;
+    if (reste) {
+      built.candidates = built.candidates.filter(function (c) { return reste[c.key] > 0 || c.priority >= 90; }).map(function (c) {
+        if (!(reste[c.key] > 0) || reste[c.key] >= c.minutes) return c;
+        return merge(c, { minutes: reste[c.key], minMinutes: Math.min(c.minMinutes || 10, reste[c.key]) });
+      });
+      // Une tâche du plan que le moteur ne repropose plus telle quelle (exercices d'une autre matière…) revient comme elle était.
+      var have = {};
+      built.candidates.forEach(function (c) { have[c.key] = 1; });
+      revenants(input.anciens || [], reste, have, input.items || []).forEach(function (c) { built.candidates.push(c); });
+    }
     if (input.minimal) built.candidates = minimalCandidates(built.candidates, cfg);
-    var res = allocate(ft.free, built.candidates, cfg, input.minimal ? 1 : cfg.fill);
+    var fill = input.minimal ? 1 : input.fill != null ? input.fill : cfg.fill;
+    var res = allocate(ft.free, built.candidates, cfg, fill);
     var n = 0;
     var blocks = res.blocks.map(function (b) {
       var o = { id: b.kind === 'pause' ? 'p' + (++n) : 'b' + (++n), kind: b.kind, start: fmtHM(b.start), end: fmtHM(b.end), minutes: b.minutes, done: false };
+      if (b.kind !== 'pause' && b.priority != null) o.priority = b.priority;
       if (b.long) o.long = true;
       if (b.kind !== 'pause') {
         o.key = b.key + (b.part ? '#' + b.part : '');
@@ -638,8 +690,9 @@
       o.lessons = (o.lessons || []).filter(function (l) { if (vus[l.id]) return false; vus[l.id] = 1; return true; });
     });
     var notes = built.notes.slice();
-    var lost = res.overflow.filter(function (c) { return c.kind !== 'td' && !(c.kind === 'todo' && c.priority < 90); });
-    if (lost.length) notes.push('Pas assez de temps aujourd’hui pour : ' + lost.map(function (c) { return c.title + ' (' + fmtDur(c.minutes) + ')'; }).join(', ') + '.');
+    var lost = res.overflow.filter(function (c) { return reste || (c.kind !== 'td' && !(c.kind === 'todo' && c.priority < 90)); });
+    lost = lost.filter(function (c, i) { return lost.findIndex ? lost.findIndex(function (x) { return x.key === c.key; }) === i : true; });
+    if (lost.length) notes.push((reste ? 'Retiré faute de temps : ' : 'Pas assez de temps aujourd’hui pour : ') + lost.map(function (c) { return c.title + ' (' + fmtDur(c.minutes) + ')'; }).join(', ') + '.');
     if (!ft.free.length && info.windows.length) notes.push('Aucun créneau libre aujourd’hui dans tes horaires de travail.');
     var work = blocks.filter(function (b) { return b.kind !== 'pause'; });
     var freeMin = ft.free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0);
