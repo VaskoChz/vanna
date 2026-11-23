@@ -1,0 +1,722 @@
+/* Vanna — moteur de planification.
+   Partagé tel quel entre l'app (navigateur) et le passage automatique du matin (node run.js).
+   Pur : aucune dépendance, aucun accès réseau. Dates locales Europe/Paris « AAAA-MM-JJ », heures « HH:MM ». */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.VannaPlanner = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var VERSION = '1.5.0';
+
+  var DEFAULT_CFG = {
+    focusMax: 6,
+    version: 1,
+    subjects: {
+      maths:    { label: 'Maths',          short: 'M', color: '#ec6a58' },
+      physique: { label: 'Physique',       short: 'P', color: '#e9a23b' },
+      chimie:   { label: 'Chimie',         short: 'C', color: '#8db37a' },
+      anglais:  { label: 'Anglais',        short: 'A', color: '#c98bd0' },
+      francais: { label: 'Français-philo', short: 'F', color: '#d9a98c' },
+      info:     { label: 'Informatique',   short: 'I', color: '#a89c95' },
+      tipe:     { label: 'TIPE',           short: 'T', color: '#c9b458' },
+      autre:    { label: 'Autre',          short: '·', color: '#9c8f8c' }
+    },
+    srSubjects: ['maths', 'physique', 'chimie'],
+    fillSubjects: ['maths', 'physique', 'chimie'],
+    current: { maths: '', physique: '', chimie: '' },
+    windows: {
+      1: [['17:00', '21:30']], 2: [['17:00', '21:30']], 3: [['17:00', '21:30']],
+      4: [['18:30', '21:30']], 5: [['16:15', '21:30']],
+      6: [['14:00', '18:00']], 7: [['10:00', '12:00'], ['14:00', '18:00']]
+    },
+    holidays: [],
+    dayOverrides: {},
+    sr: { intervals: [0, 1, 2, 4, 8, 16, 32, 64], minutes: [30, 15, 10, 10, 10, 10, 10, 10], capMin: 60 },
+    j0DefaultMin: 45,
+    timetable: {},
+    longPause: { afterMin: 110, min: 25 },
+    collePrep: { maths: 60, physique: 60, chimie: 45, anglais: 30, francais: 30, 'default': 45 },
+    dsPrep: [90, 60, 45],
+    dsDefaultDurMin: 240,
+    pauseMin: 10,
+    blockMaxMin: 75,
+    dm: { defaultEstMin: 240, chunkMin: 30, chunkMax: 90 },
+    todo: { defaultEstMin: 20, maxPerDay: 2, chunkMax: 45, minMin: 10 },
+    tdFill: { blockMin: 60, maxBlocks: 3 },
+    buffers: { beforeMin: 45, afterMin: 15 },
+    calendar: { enabled: true, target: '', read: ['primary'], prefix: '◆ ', reminderMin: 0, reminders: true, done: '✓ ',
+      // Couleurs Google Agenda (colorId) : ton travail perso prend la couleur de la matière, le lycée est gris, les colles à part.
+      colors: { maths: '11', physique: '5', chimie: '10', anglais: '3', francais: '4', info: '2', tipe: '2', autre: '2', lycee: '8', colle: '6' } },
+    // Part du temps libre que le plan remplit (le reste est une marge pour l'imprévu). Les urgences (priorité ≥ 90) peuvent l'entamer.
+    fill: 0.8,
+    // Cahier d'erreurs : exercice à refaire sans aide à J+2, puis 7 et 21 jours après chaque réussite.
+    err: { intervals: [2, 7, 21], minutes: 20, capMin: 60 },
+    minimal: { srCapMin: 30, j0Min: 15 }
+  };
+
+  // ---------------------------------------------------------------- dates et heures
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(s) { var p = String(s).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function fmtDate(ms) { var d = new Date(ms); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  function addDays(s, n) { return fmtDate(parseDate(s) + n * 86400000); }
+  function diffDays(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+  function weekday(s) { var w = new Date(parseDate(s)).getUTCDay(); return w === 0 ? 7 : w; }
+  function weekStart(s) { return addDays(s, 1 - weekday(s)); }
+  var JOURS = ['', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+  var JOURS_LONG = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  function fmtDay(s) { var p = String(s).split('-'); return JOURS[weekday(s)] + ' ' + (+p[2]) + ' ' + MOIS[+p[1] - 1]; }
+  function relDay(from, to) {
+    var d = diffDays(from, to);
+    if (d === 0) return "aujourd'hui";
+    if (d === 1) return 'demain';
+    if (d === -1) return 'hier';
+    if (d > 1 && d < 7) return JOURS_LONG[weekday(to)];
+    return fmtDay(to);
+  }
+  function hm(s) { var p = String(s).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function fmtHM(m) { m = Math.max(0, Math.min(24 * 60, Math.round(m))); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function hText(t) { var p = String(t).split(':'); return (+p[0]) + 'h' + (p[1] && p[1] !== '00' ? p[1] : ''); }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function up5(m) { return Math.ceil(m / 5) * 5; }
+  function down5(m) { return Math.floor(m / 5) * 5; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function fmtDur(m) { m = Math.round(m); if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + pad(r) : ''); }
+  function dot(s) { s = String(s || '').trim(); return !s || /[.!?…]$/.test(s) ? s : s + '.'; }
+  function trunc(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  function easter(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4,
+      f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+      i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return y + '-' + pad(month) + '-' + pad(day);
+  }
+  function publicHoliday(s) {
+    var md = String(s).slice(5), e = easter(+String(s).slice(0, 4));
+    if (['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].indexOf(md) >= 0) return true;
+    return s === addDays(e, 1) || s === addDays(e, 39) || s === addDays(e, 50);
+  }
+
+  var _fmt = null;
+  function parisLocal(iso) {
+    if (!iso) return '';
+    iso = String(iso);
+    if (!/([zZ]|[+-]\d\d:?\d\d)$/.test(iso)) return iso.slice(0, 16);
+    try {
+      _fmt = _fmt || new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      var parts = {};
+      _fmt.formatToParts(new Date(iso)).forEach(function (p) { parts[p.type] = p.value; });
+      return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
+    } catch (err) { return iso.slice(0, 16); }
+  }
+  function parisNow(d) {
+    var s = parisLocal((d || new Date()).toISOString());
+    return { date: s.slice(0, 10), time: s.slice(11, 16), iso: s };
+  }
+
+  // ---------------------------------------------------------------- réglages
+  function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function merge(base, over) {
+    if (!isObj(over)) return base;
+    var out = {}, k;
+    for (k in base) out[k] = base[k];
+    for (k in over) if (over[k] !== undefined && over[k] !== null) out[k] = isObj(base[k]) && isObj(over[k]) ? merge(base[k], over[k]) : over[k];
+    return out;
+  }
+  function withDefaults(cfg) { return merge(DEFAULT_CFG, cfg || {}); }
+
+  // ---------------------------------------------------------------- matières
+  var SUBJ_RX = [['maths', /math/i], ['physique', /physi/i], ['chimie', /chimi/i], ['anglais', /anglais|english/i],
+    ['francais', /fran[cç]ais|philo/i], ['info', /\binfo/i], ['tipe', /tipe/i]];
+  function subjectOf(text) {
+    for (var i = 0; i < SUBJ_RX.length; i++) if (SUBJ_RX[i][1].test(text || '')) return SUBJ_RX[i][0];
+    return 'autre';
+  }
+  function label(cfg, s) { return (cfg.subjects[s] && cfg.subjects[s].label) || (s ? String(s) : 'Autre'); }
+  function low(cfg, s) { var l = label(cfg, s); return s === 'tipe' ? l : l.toLowerCase(); }
+  function withDe(cfg, s) {
+    if (!s || s === 'autre') return '';
+    var l = label(cfg, s), low = s === 'tipe' ? l : l.toLowerCase();
+    return (/^[aeiouyéèêàâîïôûh]/i.test(low) ? "d'" : 'de ') + low;
+  }
+
+  // ---------------------------------------------------------------- événements d'agenda
+  // Google Agenda → { id, title, start:"AAAA-MM-JJTHH:MM", end, allDay, cal, desc, location, transparent }
+  function normalizeEvent(raw, cal) {
+    var st = raw.start || {}, en = raw.end || {};
+    var allDay = !!st.date && !st.dateTime;
+    return {
+      id: raw.id, cal: cal || '', title: raw.summary || '', desc: raw.description || '', location: raw.location || '',
+      allDay: allDay, transparent: raw.transparency === 'transparent' || raw.availability === 'AVAILABILITY_FREE',
+      start: allDay ? st.date : parisLocal(st.dateTime), end: allDay ? en.date : parisLocal(en.dateTime)
+    };
+  }
+  function isVannaEvent(e) { return /\[vanna\]/.test(e.desc || ''); }
+  // « [vanna] AAAA-MM-JJ <bloc> » dans la description ; un titre qui commence par ✓ veut dire « fait »
+  // (coché dans Vanna, dans l'appli Android ou à la main dans l'agenda).
+  function vannaMark(e) {
+    if (!e) return null;
+    var desc = e.desc != null ? e.desc : (e.description || ''), title = e.title != null ? e.title : (e.summary || '');
+    var m = /\[vanna\]\s+(\d{4}-\d{2}-\d{2})\s+(\w+)/.exec(desc || '');
+    if (!m) return null;
+    return { date: m[1], blockId: m[2], done: /^\s*✓/.test(title || ''), id: e.id };
+  }
+  function isSchoolEvent(e) { return /colloscope/i.test(e.desc || '') || /^\s*(colle|kh[ôo]lle|TD|TP|DS|IE|interro|cours)\b/i.test(e.title || ''); }
+  function isColle(e) { return /^\s*(colle|kh[ôo]lle)/i.test(e.title || ''); }
+  function colleTeacher(e) { var m = String(e.title || '').split(/\s[–—-]\s/); return m.length > 1 ? m[m.length - 1].trim() : ''; }
+  function eventsOn(date, events) {
+    return (events || []).filter(function (e) { return !e.allDay && e.start && e.start.slice(0, 10) === date; });
+  }
+
+  // ---------------------------------------------------------------- journées
+  function dayInfo(date, cfg) {
+    var wd = weekday(date), hol = null, i, list = cfg.holidays || [];
+    for (i = 0; i < list.length; i++) if (list[i] && list[i].from <= date && date <= list[i].to) { hol = list[i]; break; }
+    var over = cfg.dayOverrides && cfg.dayOverrides[date], type, win;
+    if (over) { type = 'special'; win = over.windows || []; }
+    else if (hol) { type = 'vacances'; win = hol.windows || cfg.windows[7] || []; }
+    else if (wd <= 5 && publicHoliday(date)) { type = 'ferie'; win = cfg.windows[7] || []; }
+    else if (wd >= 6) { type = 'weekend'; win = cfg.windows[wd] || []; }
+    else { type = 'cours'; win = cfg.windows[wd] || []; }
+    return {
+      date: date, wd: wd, type: type, label: (over && over.label) || (hol && hol.label) || (type === 'ferie' ? 'Jour férié' : ''),
+      windows: (win || []).map(function (w) { return [hm(w[0]), hm(w[1])]; }).filter(function (w) { return w[1] > w[0]; })
+    };
+  }
+  function busyFor(date, events, items, cfg) {
+    var out = [];
+    eventsOn(date, events).forEach(function (e) {
+      if (isVannaEvent(e) || e.transparent) return;
+      var s = hm(e.start.slice(11, 16));
+      var en = e.end && e.end.slice(0, 10) === date ? hm(e.end.slice(11, 16)) : 24 * 60;
+      var school = isSchoolEvent(e);
+      out.push([s - (school ? 0 : cfg.buffers.beforeMin), en + (school ? 0 : cfg.buffers.afterMin)]);
+    });
+    (items || []).forEach(function (it) {
+      if (it.status && it.status !== 'open') return;
+      if ((it.type === 'ds' || it.type === 'interro' || it.type === 'busy' || it.type === 'event') && it.date === date && it.time) {
+        var s = hm(it.time), d = it.durMin || (it.type === 'ds' ? cfg.dsDefaultDurMin : 60);
+        out.push([s, s + d]);
+      }
+    });
+    return out;
+  }
+  function subtract(wins, busy) {
+    var free = wins.map(function (w) { return [w[0], w[1]]; });
+    busy.forEach(function (b) {
+      var next = [];
+      free.forEach(function (f) {
+        if (b[1] <= f[0] || b[0] >= f[1]) { next.push(f); return; }
+        if (b[0] > f[0]) next.push([f[0], b[0]]);
+        if (b[1] < f[1]) next.push([b[1], f[1]]);
+      });
+      free = next;
+    });
+    return free.filter(function (f) { return f[1] - f[0] >= 15; }).sort(function (a, b) { return a[0] - b[0]; });
+  }
+  function freeTime(date, input, cfg) {
+    var info = dayInfo(date, cfg);
+    var free = subtract(info.windows, busyFor(date, input.events, input.items, cfg));
+    if (input.now && input.now.slice(0, 10) === date) {
+      var t = up5(hm(input.now.slice(11, 16)));
+      free = free.map(function (f) { return [Math.max(f[0], t), f[1]]; }).filter(function (f) { return f[1] - f[0] >= 15; });
+    }
+    return { info: info, free: free };
+  }
+  function classesOn(wd, cfg) {
+    var list = (cfg.timetable && (cfg.timetable[wd] || cfg.timetable[String(wd)])) || [];
+    return list.filter(function (c) { return c && c.s && c.start; }).slice().sort(function (a, b) { return hm(a.start) - hm(b.start); });
+  }
+  function prepDay(X, cfg) {
+    for (var k = 1; k <= 3; k++) { var d = addDays(X, -k); if (dayInfo(d, cfg).windows.length) return d; }
+    return addDays(X, -1);
+  }
+
+  // ---------------------------------------------------------------- révisions espacées
+  // Séance « en réserve » (cours du début d'année importé) : hors révisions du soir,
+  // reprise pendant la préparation d'une colle ou d'un DS, puis suivie normalement.
+  function stageMin(l, cfg) { var m = cfg.sr.minutes; if (l.status === 'reserve') return m[1]; return m[Math.min(l.stage || 0, m.length - 1)]; }
+  function stageLabel(l, cfg) {
+    if (l.status === 'reserve') return 'à reprendre';
+    var iv = cfg.sr.intervals, k = Math.min(l.stage || 0, iv.length - 1);
+    return iv[k] ? 'J+' + iv[k] : 'J0';
+  }
+  function lessonLabel(l) { return (l.chapter || 'Cours') + (l.part ? ' — ' + l.part : ''); }
+  function lessonRef(l, cfg) {
+    return { id: l.id, subject: l.subject, label: lessonLabel(l), stage: stageLabel(l, cfg), minutes: stageMin(l, cfg), learnedOn: l.learnedOn };
+  }
+  // Séances des chapitres au programme d'une colle ou d'un DS, les plus fragiles d'abord (raté, fragile, jamais revues, solides).
+  function lastResult(l) { var h = l.history || []; return h.length ? h[h.length - 1].r : ''; }
+  function focusLessons(lessons, subjects, chapters, D, n, taken) {
+    if (!chapters || !chapters.length) return [];
+    var rank = { rate: 0, fragile: 1, '': 2, ok: 3 };
+    return (lessons || []).filter(function (l) {
+      return subjects.indexOf(l.subject) >= 0 && chapters.indexOf(l.chapter) >= 0 && l.lastDone !== D && l.learnedOn !== D && !(taken && taken[l.id]);
+    }).sort(function (a, b) {
+      var ra = rank[lastResult(a)], rb = rank[lastResult(b)];
+      return (ra - rb) || ((a.stage || 0) - (b.stage || 0)) || (a.learnedOn < b.learnedOn ? -1 : 1);
+    }).slice(0, n);
+  }
+  function chapterNote(lessons, subjects, chapters) {
+    return chapters.map(function (c) {
+      var k = (lessons || []).filter(function (l) { return subjects.indexOf(l.subject) >= 0 && l.chapter === c; }).length;
+      return c + (k ? '' : ' (aucune séance notée)');
+    }).join(', ');
+  }
+  function newLesson(subject, chapter, part, date) {
+    return { subject: subject, chapter: chapter || '', part: part || '', learnedOn: date, stage: 0, nextDue: date, status: 'active', history: [] };
+  }
+  // Cours ancien importé : pas de révision du soir tant qu'il n'a pas été repris (stage 3 : « solide » le renvoie à J+4).
+  function newReserve(subject, chapter, part, learnedOn) {
+    return { subject: subject, chapter: chapter || '', part: part || '', learnedOn: learnedOn || null, stage: 3, nextDue: null, status: 'reserve', history: [] };
+  }
+  function reviewLesson(l, result, doneDate, cfg) {
+    cfg = withDefaults(cfg);
+    var iv = cfg.sr.intervals, s = l.stage || 0;
+    var hist = (l.history || []).concat([{ d: doneDate, r: result, s: s }]).slice(-20);
+    // raté : on repart de J+1 ; fragile : on recule d'un cran ; ok (solide) : on avance.
+    if (result === 'rate') return { stage: 1, nextDue: addDays(doneDate, 1), lastDone: doneDate, history: hist, status: 'active' };
+    if (result === 'fragile') return { stage: Math.max(1, s - 1), nextDue: addDays(doneDate, 1), lastDone: doneDate, history: hist, status: 'active' };
+    var n = s + 1;
+    if (n >= iv.length) return { stage: n, nextDue: null, lastDone: doneDate, history: hist, status: 'done' };
+    return { stage: n, nextDue: addDays(doneDate, iv[n] - iv[s]), lastDone: doneDate, history: hist, status: 'active' };
+  }
+
+  // ---------------------------------------------------------------- cahier d'erreurs
+  var ERR_TYPES = { cours: 'cours', methode: 'méthode', calcul: 'calcul', redaction: 'rédaction' };
+  function errorLabel(e) { return [e.source, e.exo].filter(Boolean).join(' ') || e.chapter || 'Exercice'; }
+  function errorRef(e) { return { id: e.id, subject: e.subject, label: errorLabel(e), fix: e.fix || '', type: e.type || '' }; }
+  function newError(f, date, cfg) {
+    cfg = withDefaults(cfg);
+    return { subject: f.subject || 'autre', chapter: f.chapter || '', source: f.source || '', exo: f.exo || '', type: f.type || '', fix: f.fix || '',
+      createdOn: date, stage: 0, nextDue: addDays(date, cfg.err.intervals[0]), status: 'active', history: [] };
+  }
+  function reviewError(e, ok, doneDate, cfg) {
+    cfg = withDefaults(cfg);
+    var iv = cfg.err.intervals, s = e.stage || 0, hist = (e.history || []).concat([{ d: doneDate, ok: !!ok, s: s }]).slice(-20);
+    if (!ok) return { stage: 0, nextDue: addDays(doneDate, iv[0]), lastDone: doneDate, history: hist, status: 'active' };
+    var n = s + 1;
+    if (n >= iv.length) return { stage: n, nextDue: null, lastDone: doneDate, history: hist, status: 'done' };
+    return { stage: n, nextDue: addDays(doneDate, iv[n]), lastDone: doneDate, history: hist, status: 'active' };
+  }
+
+  function findId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === id) return list[i]; return null; }
+  // Effets d'un créneau coché. opts : { results: {id: 'ok'|'fragile'|'rate'} pour les séances et les erreurs,
+  // ressenti: 'court'|'prevu'|'long' (ajuste le travail restant d'un DM ou d'une tâche), errors: [...] }.
+  function doneEffects(b, done, lessons, items, date, cfg, opts) {
+    cfg = withDefaults(cfg);
+    opts = opts || {};
+    var res = opts.results || {}, out = { lessons: [], items: [], errors: [] };
+    if (!b) return out;
+    if (done && (b.kind === 'j0' || b.kind === 'sr' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro')) (b.lessons || []).forEach(function (l) {
+      var L = findId(lessons, l.id);
+      if (L && L.lastDone !== date) out.lessons.push({ id: L.id, upd: reviewLesson(L, res[l.id] || 'ok', date, cfg) });
+    });
+    if (done && b.kind === 'err') (b.refs || []).forEach(function (rid) {
+      var E = findId(opts.errors, rid);
+      if (E && E.lastDone !== date) out.errors.push({ id: E.id, upd: reviewError(E, res[rid] !== 'rate', date, cfg) });
+    });
+    if (b.kind === 'dm' || b.kind === 'todo') (b.refs || []).forEach(function (rid) {
+      var it = findId(items, rid); if (!it) return;
+      var doneMin = Math.max(0, (it.doneMin || 0) + (done ? 1 : -1) * (b.minutes || 0)), upd = { doneMin: doneMin };
+      var est = it.estMin || (it.type === 'dm' ? cfg.dm.defaultEstMin : cfg.todo.defaultEstMin);
+      if (done && opts.ressenti === 'court') upd.estMin = Math.max(doneMin, est - Math.round((b.minutes || 0) * 0.25));
+      if (done && opts.ressenti === 'long') upd.estMin = est + Math.round((b.minutes || 0) * 0.5);
+      if (it.type === 'todo' || it.type === 'admin') {
+        if (done && doneMin >= (upd.estMin || est)) upd.status = 'done';
+        if (!done && it.status === 'done') upd.status = 'open';
+      }
+      out.items.push({ id: it.id, upd: upd });
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- programmes
+  function programmeFor(subject, date, items) {
+    var best = null;
+    (items || []).forEach(function (it) {
+      if (it.type !== 'prog' || it.subject !== subject || it.status === 'archived' || !it.date) return;
+      var to = it.until || addDays(weekStart(it.date), 6);
+      if (it.date <= date && date <= to && (!best || best.date < it.date)) best = it;
+    });
+    return best;
+  }
+
+  // ---------------------------------------------------------------- candidats
+  var KIND_ORDER = { j0: 1, colle: 2, ds: 3, interro: 4, dm: 5, err: 6, td: 7, sr: 8, todo: 9 };
+  var CHAIN = { j0: 1, sr: 1, err: 1 };
+
+  function buildCandidates(D, info, input, cfg) {
+    var C = [], notes = [];
+    var items = (input.items || []).filter(function (i) { return !i.status || i.status === 'open'; });
+    var pool = (input.lessons || []).filter(function (l) { return !l.status || l.status === 'active' || l.status === 'reserve'; });
+    var lessons = pool.filter(function (l) { return l.status !== 'reserve'; });
+    var classDay = info.type === 'cours';
+    var taken = {};  // séances déjà prises par une colle ou un DS : pas deux fois dans la soirée
+
+    // 1. Cours du jour (J0)
+    var j0 = lessons.filter(function (l) { return (l.stage || 0) === 0 && l.learnedOn === D; });
+    if (j0.length) {
+      var byS = {}, order = [];
+      j0.forEach(function (l) { var k = l.subject || 'autre'; if (!byS[k]) { byS[k] = []; order.push(k); } byS[k].push(l); });
+      order.forEach(function (k) {
+        var m0 = byS[k].reduce(function (a, l) { return a + stageMin(l, cfg); }, 0);
+        C.push({ kind: 'j0', key: 'j0:' + k, subject: k, title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(up5(m0), 15, 90), minMinutes: 15, priority: 95, splittable: true,
+          lessons: byS[k].map(function (l) { return lessonRef(l, cfg); }), detail: 'Page blanche de chaque cours, puis comparaison avec le poly. Note ce qui coince.' });
+      });
+    } else if (classDay) {
+      var tt = classesOn(info.wd, cfg), seenS = {}, srs = [];
+      tt.forEach(function (c) {
+        if (cfg.srSubjects.indexOf(c.s) < 0) return;
+        if (!seenS[c.s]) { seenS[c.s] = { m: cfg.sr.minutes[0], h: [] }; srs.push(c.s); } else seenS[c.s].m += 15;
+        seenS[c.s].h.push(hText(c.start));
+      });
+      if (srs.length) srs.forEach(function (k) {
+        C.push({ kind: 'j0', key: 'j0:' + k, subject: k, subjects: [k], title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(seenS[k].m, 15, 45), minMinutes: 15, priority: 95, splittable: true, lessons: [],
+          detail: 'Cours de ' + low(cfg, k) + ' aujourd’hui (' + seenS[k].h.join(', ') + '). Page blanche, puis note-le dans Vanna (« Vu en cours ») : les révisions J+1, J+2, J+4… se planifient toutes seules.' });
+      });
+      else C.push({ kind: 'j0', key: 'j0', title: 'Cours du jour — reprise à chaud', minutes: cfg.j0DefaultMin, minMinutes: 30, priority: 95, splittable: true, lessons: [],
+        detail: 'Page blanche des cours du jour, puis note-les dans Vanna (« Vu en cours ») : les révisions J+1, J+2, J+4… se planifient toutes seules.' });
+    }
+
+    // 2. Colles (lues dans le colloscope de l'agenda)
+    var seen = {};
+    (input.events || []).forEach(function (e) {
+      if (!isColle(e) || e.allDay || !e.start || isVannaEvent(e)) return;
+      var X = e.start.slice(0, 10);
+      if (X <= D || diffDays(D, X) > 4 || prepDay(X, cfg) !== D) return;
+      var subj = subjectOf(e.title), key = 'colle:' + subj + ':' + X;
+      if (seen[key]) return;
+      seen[key] = 1;
+      var prog = programmeFor(subj, X, items), t = colleTeacher(e);
+      var chs = prog && prog.chapters && prog.chapters.length ? prog.chapters : null;
+      var foc = chs ? focusLessons(pool, [subj], chs, D, cfg.focusMax, taken) : [];
+      foc.forEach(function (l) { taken[l.id] = 1; });
+      var when = relDay(D, X) + ' ' + hText(e.start.slice(11, 16));
+      var what = subj === 'anglais'
+        ? 'Écoute l’audio envoyé par la prof, prépare ta synthèse et ton commentaire.'
+        : 'Questions de cours d’abord (énoncés et démonstrations), puis deux exercices types.';
+      C.push({ kind: 'colle', key: key, subject: subj, title: 'Préparer la colle ' + withDe(cfg, subj), minutes: cfg.collePrep[subj] || cfg.collePrep['default'], minMinutes: 30, priority: 100, splittable: true,
+        refs: prog ? [prog.id] : [], lessons: foc.map(function (l) { return lessonRef(l, cfg); }),
+        detail: 'Colle ' + when + (t ? ' avec ' + t : '') + (e.location ? ' (' + e.location + ')' : '') + '. ' +
+          (chs ? dot('Au programme : ' + chapterNote(pool, [subj], chs)) + ' ' + (foc.length ? 'Page blanche des séances ci-dessous, les plus fragiles d’abord, puis deux exercices types.' : what)
+            : (prog && prog.programme ? dot('Programme : ' + trunc(prog.programme, 300)) + ' ' : 'Indique dans Vanna les chapitres au programme (onglet Cours) pour savoir quoi revoir. ') + what) });
+      notes.push(cap(when) + ' : colle ' + withDe(cfg, subj) + (t ? ' avec ' + t : '') + '. Préparation prévue aujourd’hui.');
+    });
+
+    // 3. DS
+    var seenDs = {};
+    items.filter(function (i) { return i.type === 'ds' && i.date && i.date > D; }).forEach(function (it) {
+      var dd = diffDays(D, it.date);
+      if (dd > 3) return;
+      var subj = it.subject || 'autre', multi = Array.isArray(it.subjects) && it.subjects.length > 1;
+      if (seenDs[it.date + ':' + subj]) return;
+      seenDs[it.date + ':' + subj] = 1;
+      var dsSubj = multi ? it.subjects : [subj], dsCh = it.chapters && it.chapters.length ? it.chapters : null;
+      var dsFoc = dsCh ? focusLessons(pool, dsSubj, dsCh, D, cfg.focusMax, taken) : [];
+      dsFoc.forEach(function (l) { taken[l.id] = 1; });
+      C.push({ kind: 'ds', key: 'ds:' + it.id, subject: subj, title: multi ? 'Réviser le DS : ' + it.title : 'Réviser le DS ' + withDe(cfg, subj), minutes: cfg.dsPrep[dd - 1], minMinutes: 30, priority: [96, 86, 76][dd - 1], splittable: true, refs: [it.id],
+        lessons: dsFoc.map(function (l) { return lessonRef(l, cfg); }),
+        detail: dot('DS ' + relDay(D, it.date) + (it.time ? ' à ' + hText(it.time) : '')) + ' ' + (dsCh ? dot('Au programme : ' + chapterNote(pool, dsSubj, dsCh)) + ' ' : it.programme ? dot('Programme : ' + trunc(it.programme, 300)) + ' ' : '') +
+          (dd === 1 ? 'Relis tes fiches et fais une partie d’un sujet type en temps limité. Couche-toi tôt.' : 'Page blanche des chapitres au programme, puis exercices classiques.') });
+      if (dd === 1) notes.push('Demain' + (it.time ? ' ' + hText(it.time) : '') + ' : ' + (multi ? it.title : 'DS ' + withDe(cfg, subj)) + '. Révision ciblée aujourd’hui, coucher tôt.');
+    });
+
+    // 4. Interros
+    items.filter(function (i) { return i.type === 'interro' && i.date && i.date > D; }).forEach(function (it) {
+      var dd = diffDays(D, it.date);
+      if (dd > 2) return;
+      C.push({ kind: 'interro', key: 'int:' + it.id, subject: it.subject || 'autre', title: it.title || 'Préparer l’interro', minutes: dd === 1 ? (it.estMin || 40) : 20, minMinutes: 15, priority: dd === 1 ? 92 : 70, splittable: false, refs: [it.id],
+        detail: dot('Interro ' + relDay(D, it.date)) + (it.programme ? ' ' + dot('Sur : ' + trunc(it.programme, 300)) : '') });
+    });
+
+    // 5. DM / DL
+    var bestDm = {};
+    items.filter(function (i) { return i.type === 'dm' && i.date; }).forEach(function (it) {
+      var k = it.date + ':' + (it.subject || 'autre');
+      if (!bestDm[k] || (it.doneMin || 0) > (bestDm[k].doneMin || 0)) bestDm[k] = it;
+    });
+    Object.keys(bestDm).map(function (k) { return bestDm[k]; }).forEach(function (it) {
+      if (it.start && it.start > D) return;
+      var est = it.estMin || cfg.dm.defaultEstMin, rem = Math.max(0, est - (it.doneMin || 0));
+      if (rem <= 0) return;
+      if (it.date < D) { if ((it.doneMin || 0) < est) notes.push('En retard : « ' + it.title + ' » (à rendre ' + fmtDay(it.date) + '). Coche-le dans Échéances s’il est rendu.'); return; }
+      if (it.date === D) { notes.push('À rendre aujourd’hui : « ' + it.title + ' ».'); return; }
+      var n = 0;
+      for (var d = D; d < it.date; d = addDays(d, 1)) if (dayInfo(d, cfg).windows.length) n++;
+      n = Math.max(1, n);
+      var dd = diffDays(D, it.date);
+      var chunk = dd === 1 ? Math.min(rem, 150) : Math.min(rem, clamp(up5(rem / n), cfg.dm.chunkMin, cfg.dm.chunkMax));
+      C.push({ kind: 'dm', key: 'dm:' + it.id, subject: it.subject || 'autre', title: it.title || ('DM ' + withDe(cfg, it.subject)), minutes: chunk, minMinutes: 30, priority: dd === 1 ? 97 : Math.round(70 + 20 / n), splittable: true, refs: [it.id],
+        detail: dot('À rendre ' + relDay(D, it.date)) + ' Reste environ ' + fmtDur(rem) + ' de travail.' + (it.notes && it.source !== 'planning' ? ' ' + dot(trunc(it.notes, 200)) : '') });
+      if (dd === 1) notes.push('« ' + it.title + ' » à rendre demain.');
+    });
+
+    // 6. Révisions espacées (J+1, J+2, J+4…)
+    var due = lessons.filter(function (l) { return !taken[l.id] && !((l.stage || 0) === 0 && l.learnedOn === D) && l.nextDue && l.nextDue <= D; });
+    due.sort(function (a, b) { return a.nextDue < b.nextDue ? -1 : a.nextDue > b.nextDue ? 1 : (a.stage || 0) - (b.stage || 0); });
+    var tot = 0, inc = [], post = [];
+    due.forEach(function (l) { var m = stageMin(l, cfg); if (tot + m <= cfg.sr.capMin || !inc.length) { inc.push(l); tot += m; } else post.push(l); });
+    if (inc.length) {
+      var srBy = {}, srOrder = [];
+      inc.forEach(function (l) { var k = l.subject || 'autre'; if (!srBy[k]) { srBy[k] = []; srOrder.push(k); } srBy[k].push(l); });
+      srOrder.forEach(function (k) {
+        var ls = srBy[k], mm = ls.reduce(function (a, l) { return a + stageMin(l, cfg); }, 0);
+        C.push({ kind: 'sr', key: 'sr:' + k, subject: k, title: 'Révisions de ' + low(cfg, k), minutes: Math.max(10, up5(mm)), minMinutes: 10, priority: 80 + Math.min(10, diffDays(ls[0].nextDue, D) * 2), splittable: true,
+          lessons: ls.map(function (l) { return lessonRef(l, cfg); }),
+          detail: 'Page blanche rapide de chaque séance, puis vérification. Dis ensuite si c’était raté, fragile ou solide.' });
+      });
+    }
+    // 6 bis. Cahier d'erreurs : exercices ratés à refaire sans aide
+    var errs = (input.errors || []).filter(function (e) { return (!e.status || e.status === 'active') && e.nextDue && e.nextDue <= D; });
+    errs.sort(function (a, b) { return a.nextDue < b.nextDue ? -1 : a.nextDue > b.nextDue ? 1 : 0; });
+    var eTot = 0, eBy = {}, eOrder = [];
+    errs.forEach(function (e) {
+      if (eTot + cfg.err.minutes > cfg.err.capMin && eTot) return;
+      eTot += cfg.err.minutes;
+      var k = e.subject || 'autre';
+      if (!eBy[k]) { eBy[k] = []; eOrder.push(k); }
+      eBy[k].push(e);
+    });
+    eOrder.forEach(function (k) {
+      var es = eBy[k];
+      C.push({ kind: 'err', key: 'err:' + k, subject: k, title: 'Refaire mes erreurs — ' + low(cfg, k), minutes: es.length * cfg.err.minutes, minMinutes: cfg.err.minutes, priority: 82 + Math.min(8, diffDays(es[0].nextDue, D) * 2), splittable: true,
+        refs: es.map(function (e) { return e.id; }), errors: es.map(function (e) { return errorRef(e); }),
+        detail: 'Refais sans regarder la correction : ' + es.map(function (e) { return errorRef(e).label; }).join(' ; ') + '. Dis ensuite si c’est réussi.' });
+    });
+    if (post.length) notes.push(post.length + (post.length > 1 ? ' révisions reportées' : ' révision reportée') + ' à demain (plafond de ' + cfg.sr.capMin + ' min par jour).');
+
+    // 7. Démarches et petites tâches
+    var softDay = info.type !== 'cours';
+    items.filter(function (i) { return (i.type === 'todo' || i.type === 'admin') && (!i.start || i.start <= D); }).map(function (it) {
+      var est = it.estMin || cfg.todo.defaultEstMin, rem = Math.max(0, est - (it.doneMin || 0));
+      var dd = it.date ? diffDays(D, it.date) : null;
+      if (!rem) return null;
+      if (it.preferWeekend && !softDay && (dd === null || dd > 3)) return null;
+      var pr = dd === null ? 45 : dd <= 0 ? 94 : Math.round(60 + 30 / dd);
+      if (dd !== null && dd < 0) notes.push('En retard : « ' + it.title + ' ».');
+      return { kind: 'todo', key: 'todo:' + it.id, subject: it.subject || 'autre', title: it.title || 'Tâche', minutes: Math.max(cfg.todo.minMin, Math.min(rem, cfg.todo.chunkMax)), minMinutes: cfg.todo.minMin, priority: pr, splittable: false, refs: [it.id],
+        detail: (it.date ? 'À faire avant le ' + fmtDay(it.date) + (it.notes ? ' — ' : '') : '') + (it.notes ? dot(trunc(it.notes, 300)) : '') };
+    }).filter(Boolean).sort(function (a, b) { return b.priority - a.priority; }).slice(0, cfg.todo.maxPerDay).forEach(function (c) { C.push(c); });
+
+    // 8. Exercices / TD pour remplir le reste du temps
+    var used = {};
+    C.forEach(function (c) { if (c.subject) used[c.subject] = 1; });
+    var prefs = [];
+    (input.events || []).forEach(function (e) {
+      if (!isColle(e) || !e.start) return;
+      var dd = diffDays(D, e.start.slice(0, 10));
+      if (dd >= 2 && dd <= 3) prefs.push({ s: subjectOf(e.title), why: 'de la colle ' + relDay(D, e.start.slice(0, 10)) });
+    });
+    items.forEach(function (it) {
+      if (it.type === 'ds' && it.date) { var dd = diffDays(D, it.date); if (dd >= 4 && dd <= 7) prefs.push({ s: it.subject, why: 'du DS ' + relDay(D, it.date) }); }
+    });
+    var rot = cfg.fillSubjects.slice(), off = diffDays('2026-01-05', D) % rot.length;
+    if (off < 0) off += rot.length;
+    rot = rot.slice(off).concat(rot.slice(0, off));
+    rot.forEach(function (s) { prefs.push({ s: s, why: '' }); });
+    var picked = [], k;
+    for (k = 0; k < prefs.length && picked.length < cfg.tdFill.maxBlocks; k++) {
+      var p = prefs[k];
+      if (!p.s || p.s === 'autre' || cfg.fillSubjects.indexOf(p.s) < 0) continue;
+      if (picked.some(function (x) { return x.s === p.s; })) continue;
+      if (used[p.s] && !p.why && picked.length + 1 < cfg.tdFill.maxBlocks && rot.some(function (s) { return !used[s] && !picked.some(function (x) { return x.s === s; }); })) continue;
+      picked.push(p);
+    }
+    picked.forEach(function (p, i) {
+      var cur = (cfg.current && cfg.current[p.s]) || '';
+      C.push({ kind: 'td', key: 'td:' + p.s, subject: p.s, title: 'Exercices ' + withDe(cfg, p.s), minutes: cfg.tdFill.blockMin, minMinutes: 20, priority: 10 - i, splittable: true,
+        detail: (p.why ? 'En vue ' + p.why + '. ' : '') + 'Refais les exercices du TD' + (cur ? ' (' + cur + ')' : '') + ' que tu n’as pas réussis seul, puis un nouvel exercice sans regarder la correction.' });
+    });
+
+    return { candidates: C, notes: notes, postponed: post.map(function (l) { return lessonRef(l, cfg); }) };
+  }
+
+  // Plan minimal : les urgences, un cours du jour court et les révisions dues, rien d'autre.
+  function minimalCandidates(C, cfg) {
+    var out = [], sr = 0;
+    C.forEach(function (c) {
+      if (c.kind === 'colle' || c.kind === 'interro') out.push(c);
+      else if ((c.kind === 'ds' || c.kind === 'dm' || c.kind === 'todo') && c.priority >= 90) out.push(c);
+      else if (c.kind === 'j0') out.push(merge(c, { minutes: Math.min(c.minutes, cfg.minimal.j0Min), minMinutes: Math.min(c.minMinutes, cfg.minimal.j0Min) }));
+      else if (c.kind === 'sr' && sr < cfg.minimal.srCapMin) { var m = Math.min(c.minutes, cfg.minimal.srCapMin - sr); sr += m; out.push(merge(c, { minutes: Math.max(10, m), minMinutes: 10 })); }
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- placement
+  function allocate(free, cands, cfg, fill) {
+    var pause = cfg.pauseMin, total = free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0), used = 0;
+    fill = fill == null ? 1 : fill;
+    var chosen = [], overflow = [];
+    cands.slice().sort(function (a, b) { return b.priority - a.priority; }).forEach(function (c) {
+      // Les urgences peuvent prendre la marge ; le reste s'arrête à « fill » du temps libre.
+      var limit = c.priority >= 90 ? total : Math.floor(total * fill);
+      var gap = chosen.length ? pause : 0, cost = c.minutes + gap, budget = limit - used;
+      if (cost <= budget) { chosen.push(c); used += cost; return; }
+      var m = down5(budget - gap);
+      if (c.splittable && m >= c.minMinutes) {
+        chosen.push(merge(c, { minutes: m, partial: true }));
+        overflow.push(merge(c, { minutes: c.minutes - m, partial: true }));
+        used += m + gap;
+        return;
+      }
+      overflow.push(c);
+    });
+    chosen.sort(function (a, b) { return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || (b.priority - a.priority); });
+    var queue = [];
+    chosen.forEach(function (c) {
+      var parts = Math.ceil(c.minutes / cfg.blockMaxMin);
+      if (parts <= 1) { queue.push(c); return; }
+      var each = up5(c.minutes / parts), rest = c.minutes;
+      for (var i = 1; i <= parts; i++) { var m = Math.min(each, rest); rest -= m; if (m > 0) queue.push(merge(c, { minutes: m, part: i, parts: parts })); }
+    });
+    var blocks = [], pending = queue, prev = null;
+    var lp = cfg.longPause || { afterMin: 9999, min: pause }, since = 0;
+    free.forEach(function (f) {
+      var t = f[0], first = true;
+      since = 0;
+      while (pending.length) {
+        // Deux créneaux du même genre (cours du jour, révisions, erreurs) s'enchaînent sans pause.
+        var chain = !first && prev && CHAIN[prev] && pending[0].kind === prev && since < lp.afterMin;
+        var gap = first || chain ? 0 : (since >= lp.afterMin ? Math.max(pause, lp.min) : pause), room = f[1] - t - gap, idx = -1, j;
+        for (j = 0; j < pending.length; j++) if (pending[j].minutes <= room) { idx = j; break; }
+        var c;
+        if (idx >= 0) c = pending.splice(idx, 1)[0];
+        else {
+          var sj = -1;
+          for (j = 0; j < pending.length; j++) if (pending[j].splittable && room >= Math.max(pending[j].minMinutes, 20)) { sj = j; break; }
+          if (sj < 0) break;
+          var m = down5(room), p = pending[sj];
+          c = merge(p, { minutes: m, partial: true });
+          if (p.minutes - m >= 10) pending[sj] = merge(p, { minutes: p.minutes - m });
+          else pending.splice(sj, 1);
+        }
+        if (gap) { blocks.push({ kind: 'pause', start: t, end: t + gap, minutes: gap, long: gap > pause }); if (gap > pause) since = 0; }
+        blocks.push(merge(c, { start: t + gap, end: t + gap + c.minutes }));
+        t += gap + c.minutes;
+        since += c.minutes;
+        first = false;
+        prev = c.kind;
+      }
+    });
+    return { blocks: blocks, overflow: overflow.concat(pending) };
+  }
+
+  // ---------------------------------------------------------------- plan du jour
+  function plan(input) {
+    var cfg = withDefaults(input.cfg), D = input.date;
+    var ft = freeTime(D, input, cfg), info = ft.info;
+    var built = buildCandidates(D, info, input, cfg);
+    var doneKeys = input.doneKeys || [];
+    if (doneKeys.length) built.candidates = built.candidates.filter(function (c) { return doneKeys.indexOf(c.key) < 0; });
+    if (input.minimal) built.candidates = minimalCandidates(built.candidates, cfg);
+    var res = allocate(ft.free, built.candidates, cfg, input.minimal ? 1 : cfg.fill);
+    var n = 0;
+    var blocks = res.blocks.map(function (b) {
+      var o = { id: b.kind === 'pause' ? 'p' + (++n) : 'b' + (++n), kind: b.kind, start: fmtHM(b.start), end: fmtHM(b.end), minutes: b.minutes, done: false };
+      if (b.long) o.long = true;
+      if (b.kind !== 'pause') {
+        o.key = b.key + (b.part ? '#' + b.part : '');
+        o.subject = b.subject || null;
+        o.title = b.title + (b.parts ? ' (' + b.part + '/' + b.parts + ')' : '');
+        o.detail = b.detail || '';
+        o.refs = b.refs || [];
+        o.lessons = b.lessons || [];
+        if (b.partial) o.partial = true;
+        if (b.subjects && b.subjects.length) o.subjects = b.subjects;
+        if (b.errors && b.errors.length) o.errors = b.errors;
+      }
+      return o;
+    });
+    var vus = {};
+    blocks.forEach(function (o) {
+      if (o.kind !== 'colle' && o.kind !== 'ds') return;
+      o.lessons = (o.lessons || []).filter(function (l) { if (vus[l.id]) return false; vus[l.id] = 1; return true; });
+    });
+    var notes = built.notes.slice();
+    var lost = res.overflow.filter(function (c) { return c.kind !== 'td' && !(c.kind === 'todo' && c.priority < 90); });
+    if (lost.length) notes.push('Pas assez de temps aujourd’hui pour : ' + lost.map(function (c) { return c.title + ' (' + fmtDur(c.minutes) + ')'; }).join(', ') + '.');
+    if (!ft.free.length && info.windows.length) notes.push('Aucun créneau libre aujourd’hui dans tes horaires de travail.');
+    var work = blocks.filter(function (b) { return b.kind !== 'pause'; });
+    var freeMin = ft.free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0);
+    var usedMin = blocks.reduce(function (a, b) { return a + b.minutes; }, 0);
+    if (input.minimal) notes.unshift('Plan minimal : seulement l’essentiel de ce soir. Le reste attend demain.');
+    return {
+      v: VERSION, date: D, day: info.type, dayLabel: info.label, minimal: !!input.minimal, marge: Math.max(0, freeMin - usedMin),
+      windows: info.windows.map(function (w) { return [fmtHM(w[0]), fmtHM(w[1])]; }),
+      free: ft.free.map(function (w) { return [fmtHM(w[0]), fmtHM(w[1])]; }),
+      blocks: blocks, notes: notes, postponed: built.postponed,
+      minutes: work.reduce(function (a, b) { return a + b.minutes; }, 0),
+      overflow: lost.map(function (c) { return { key: c.key, title: c.title, minutes: c.minutes }; })
+    };
+  }
+
+  // ---------------------------------------------------------------- sorties
+  function shortTitle(b, cfg) {
+    cfg = withDefaults(cfg);
+    var s = b.subject ? label(cfg, b.subject) : '';
+    switch (b.kind) {
+      case 'j0': return 'Cours du jour' + (s && b.subject !== 'autre' ? ' · ' + (b.subject === 'tipe' ? s : s.toLowerCase()) : '');
+      case 'colle': return 'Prépa colle ' + s.toLowerCase();
+      case 'ds': return 'Révision DS ' + s.toLowerCase();
+      case 'sr': return 'Révisions ' + (s && b.subject !== 'autre' ? (b.subject === 'tipe' ? s : s.toLowerCase()) + ' ' : '') + '(' + ((b.lessons || []).length || '…') + ')';
+      case 'err': return 'Erreurs ' + (s && b.subject !== 'autre' ? s.toLowerCase() + ' ' : '') + '(' + ((b.refs || []).length || '…') + ')';
+      case 'td': return 'Exos ' + s.toLowerCase();
+      default: return trunc(b.title, 40);
+    }
+  }
+  function summaryText(p, cfg) {
+    var work = (p.blocks || []).filter(function (b) { return b.kind !== 'pause'; });
+    var head = work.length
+      ? work.slice(0, 6).map(function (b) { return b.start + ' ' + shortTitle(b, cfg); }).join(' · ')
+      : 'Rien de prévu aujourd’hui';
+    return head + ((p.notes || []).length ? ' — ' + p.notes.slice(0, 2).join(' ') : '');
+  }
+  function calendarEvents(p, cfg) {
+    cfg = withDefaults(cfg);
+    return (p.blocks || []).filter(function (b) { return b.kind !== 'pause'; }).map(function (b) {
+      var lines = (b.lessons || []).map(function (l) { return '• ' + label(cfg, l.subject) + ' — ' + l.label + ' (' + l.stage + ')'; });
+      return {
+        blockId: b.id, key: b.key,
+        summary: (b.done ? (cfg.calendar.done || '✓ ') : '') + cfg.calendar.prefix + shortTitle(b, cfg),
+        startTime: p.date + 'T' + b.start + ':00', endTime: p.date + 'T' + b.end + ':00',
+        colorId: calendarColor(b.subject, cfg),
+        description: b.title + '\n' + (b.detail || '') + (lines.length ? '\n\n' + lines.join('\n') : '') + '\n\n[vanna] ' + p.date + ' ' + b.id
+      };
+    });
+  }
+
+  function calendarColor(subject, cfg) {
+    var c = (cfg.calendar && cfg.calendar.colors) || DEFAULT_CFG.calendar.colors;
+    return c[subject] || c.autre || '2';
+  }
+  // Couleur d'un événement du lycée (colloscope) : les colles à part, le reste en gris. null si ce n'est pas un cours.
+  function schoolColor(e, cfg) {
+    cfg = withDefaults(cfg);
+    if (isVannaEvent(e) || !isSchoolEvent(e)) return null;
+    return isColle(e) ? cfg.calendar.colors.colle : cfg.calendar.colors.lycee;
+  }
+
+  function reminderArgs(cfg) {
+    cfg = withDefaults(cfg);
+    if (cfg.calendar.reminders === false) return { useDefaultReminders: false };
+    return { overrideReminders: [{ method: 'popup', minutes: cfg.calendar.reminderMin || 0 }] };
+  }
+
+  return {
+    VERSION: VERSION, DEFAULT_CFG: DEFAULT_CFG, withDefaults: withDefaults, merge: merge,
+    plan: plan, dayInfo: dayInfo, freeTime: freeTime, buildCandidates: buildCandidates,
+    reviewLesson: reviewLesson, classesOn: classesOn, newLesson: newLesson, newReserve: newReserve, stageLabel: stageLabel, lessonLabel: lessonLabel,
+    normalizeEvent: normalizeEvent, isVannaEvent: isVannaEvent, isColle: isColle, colleTeacher: colleTeacher, subjectOf: subjectOf,
+    summaryText: summaryText, shortTitle: shortTitle, calendarEvents: calendarEvents, programmeFor: programmeFor,
+    vannaMark: vannaMark, doneEffects: doneEffects, reminderArgs: reminderArgs, calendarColor: calendarColor, schoolColor: schoolColor,
+    isSchoolEvent: isSchoolEvent, newError: newError, reviewError: reviewError, errorLabel: errorLabel, ERR_TYPES: ERR_TYPES,
+    addDays: addDays, diffDays: diffDays, weekday: weekday, weekStart: weekStart, fmtDay: fmtDay, relDay: relDay,
+    hm: hm, fmtHM: fmtHM, fmtDur: fmtDur, parisLocal: parisLocal, parisNow: parisNow, publicHoliday: publicHoliday,
+    label: label, withDe: withDe, trunc: trunc
+  };
+});

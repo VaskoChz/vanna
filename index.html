@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vanna</title>
+<meta name="theme-color" content="#151214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vanna">
+
+<style>@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:400;font-display:swap;src:url(polices/hanken-grotesk-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url(polices/hanken-grotesk-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url(polices/hanken-grotesk-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url(polices/hanken-grotesk-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Pacifico';font-style:normal;font-weight:400;font-display:swap;src:url(polices/pacifico-latin-400-normal.woff2) format('woff2')}</style>
+<style>
+/* BRAISE (2.8, choisie par Vassil le 23 novembre) : mode sombre seulement, assorti au logo (deux cœurs corail, « Évident » rose pâle).
+   Fond #151214, surfaces #201A1C / #2B2326, texte #F6ECE9, atténué #ADA0A0, accent corail #EC6A58 (texte #1A0F0D dessus), rose pâle #FFD9D4.
+   « Vanna » en Pacifico à côté du logo ; tout le reste en Hanken Grotesk. Les règles « Braise » en fin de feuille l'emportent sur ce qui suit.
+   Ancienne note de 2.0 : */
+/* VOICE  : un outil de travail calme et précis — peu de couleurs, de l'air, rien qui distrait.
+   IDEA   : la page d'un agenda sur liseuse (Vassil écrit tout sur sa reMarkable) : encre quasi noire, filets fins.
+   PICTURE: le programme du jour lui-même, grandes heures en marge, et un seul trait de surligneur jaune sur « maintenant ».
+   COLOUR and TYPE : blanc / encre #111110 / plans béton / jaune #ffe600 sur un seul élément ; pastilles de matière en tons terre, jamais de bleu. Hanken Grotesk, chiffres tabulaires.
+   LAYOUT : une colonne de 760 px au plus ; saisie rapide et onglets fixés en bas, pensé d'abord pour le téléphone. */
+:root{color-scheme:dark;
+  --bg:#151214;--ink:#f6ece9;--mute:#ada0a0;
+  --rule:#3a3033;--plane:#201a1c;--plane2:#2b2326;--concrete:#5c4d50;--line2:#5c4d50;
+  --hi:#ec6a58;--hiInk:#1a0f0d;--accent:#ec6a58;--onAccent:#1a0f0d;--doux:#ffd9d4;--warn:#f5a880;--r-lg:16px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto;padding:14px 16px 0}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.01em}
+.hdr{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;justify-content:flex-end;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.hdr b{color:var(--ink);font-weight:600}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 176px}
+h1{font-size:clamp(32px,8vw,46px);line-height:1.05;margin:18px 0 6px;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;margin:30px 0 10px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 16px;font-variant-numeric:tabular-nums}
+.fine{color:var(--mute);font-size:13px;margin:12px 0 0}
+.notes{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px}
+.notes li{padding:9px 12px;background:var(--plane);border-radius:10px;font-size:15px}
+.notes li.warn{color:var(--warn)}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--ink);border-radius:12px;padding:10px 12px;margin:0 0 16px;font-size:15px}
+ol.timeline,ul.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.blk{display:grid;grid-template-columns:62px minmax(0,1fr) 46px;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:start}
+.t{font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.t b{display:inline-block;font-size:22px;font-weight:600;padding:3px 5px;margin:-3px -5px;border-radius:3px}
+.t span{display:block;color:var(--mute);font-size:13px;margin-top:5px}
+.blk.now .t b{background:var(--hi);color:var(--hiInk)}
+.blk h3{font-size:17px;line-height:1.3;margin:0 0 3px;font-weight:600;text-wrap:pretty}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:3px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c,var(--concrete));flex:none}
+.detail{margin:0;color:var(--mute);font-size:15px;text-wrap:pretty}
+.chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.chk svg{opacity:0}
+.blk.done .chk{background:var(--ink);color:var(--bg)}.blk.done .chk svg{opacity:1}
+.blk.done h3,.blk.done .detail{color:var(--mute)}.blk.done h3{text-decoration:line-through;text-decoration-thickness:1px}
+.pause{padding:3px 0 3px 74px;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+.lessons{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.lessons li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}
+.lessons .lab{flex:1 1 170px}
+.stage{font-variant-numeric:tabular-nums;font-size:12px;padding:1px 7px;border:1px solid var(--concrete);border-radius:20px;color:var(--mute);white-space:nowrap}
+.ok{color:var(--mute);font-size:14px;white-space:nowrap}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.small{min-height:44px;padding:0 12px;font-size:14px}
+.btn.ghost{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding:0 8px}
+.btn[disabled]{opacity:.45;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+.j0form{margin-top:10px;display:grid;gap:8px;padding:12px;background:var(--plane);border-radius:12px}
+.j0row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.j0row label{display:flex;gap:6px;align-items:center;min-height:44px;font-size:15px;white-space:nowrap}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea.f{width:100%;min-height:44px;border:1px solid var(--concrete);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
+textarea.f{min-height:88px;resize:vertical}
+input[type=checkbox]{width:20px;height:20px;accent-color:#111110}
+.field{display:grid;gap:4px;margin:0 0 12px}.field>span{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:center;cursor:pointer}
+.row .d{font-variant-numeric:tabular-nums;line-height:1.15}.row .d b{display:block;font-size:19px;font-weight:600}.row .d span{font-size:12px;color:var(--mute)}
+.row .ti{font-weight:500}.row .su{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.kind{font-size:12px;font-weight:600;padding:1px 7px;border-radius:5px;background:var(--plane);color:var(--ink)}
+.cd{font-size:13px;color:var(--mute);white-space:nowrap;text-align:right}
+.cd.soon{color:var(--ink);font-weight:600}
+.bar{height:4px;background:var(--plane);border-radius:2px;overflow:hidden;margin-top:6px;max-width:220px}.bar i{display:block;height:100%;background:var(--ink)}
+.band{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px;margin:0 -16px;padding-inline:16px}
+.cc{flex:none;border:1px solid var(--ink);border-radius:12px;padding:10px 14px;min-width:150px}
+.cc b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;font-weight:600}.cc span{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);padding:14px 0;border-bottom:1px solid var(--rule)}
+.grid-week{display:grid;gap:8px}
+.wk{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.wk .nm{font-size:15px}
+details{border-top:1px solid var(--rule);padding:6px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.capture{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 12px 8px;pointer-events:none;z-index:5}
+.capture form{pointer-events:auto;width:100%;max-width:736px;display:flex;gap:6px;align-items:flex-end;background:var(--bg);border:1.5px solid var(--ink);border-radius:24px;padding:4px 4px 4px 14px;box-shadow:0 8px 24px rgb(0 0 0 / .10)}
+.capture textarea{flex:1;resize:none;border:0;background:transparent;font-size:16px;line-height:1.4;padding:10px 0;max-height:140px;outline:none}
+.partial{position:absolute;bottom:58px;left:26px;right:26px;font-size:13px;color:var(--mute);pointer-events:none}
+.ic{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;cursor:pointer;flex:none;color:var(--ink)}
+.ic.send{background:var(--ink);color:var(--bg)}
+.ic.on{background:var(--ink);color:var(--bg);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.92)}}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav.tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:760px;margin:0 auto;height:64px}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);text-decoration:none;font-size:12px}
+nav.tabs a[aria-current=page]{color:var(--ink);font-weight:600}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0 / .38);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet[hidden]{display:none}
+.card{width:100%;max-width:760px;max-height:90vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+.card h3{font-size:20px;margin:0 0 12px}
+.parsed{list-style:none;margin:0 0 12px;padding:0;border-top:1px solid var(--rule)}
+.parsed li{padding:10px 0;border-bottom:1px solid var(--rule);display:flex;gap:10px;align-items:flex-start}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:22px;font-size:15px;z-index:30;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.skel{height:64px;border-bottom:1px solid var(--rule);background:linear-gradient(90deg,var(--plane),transparent);opacity:.6}
+@media (prefers-reduced-motion:reduce){.ic.on{animation:none}}
+@media (max-width:420px){.blk{grid-template-columns:54px minmax(0,1fr) 44px;gap:10px}.t b{font-size:20px}.pause{padding-left:64px}.wk{grid-template-columns:78px minmax(0,1fr) minmax(0,1fr)}.j0row{grid-template-columns:auto minmax(0,1fr)}.j0row .pt{grid-column:2}}
+.blk{cursor:pointer}.blk .more{color:var(--mute);font-size:13px;margin-top:2px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
+.seg button{min-height:40px;padding:0 12px;border:0;background:transparent;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.seg button+button{border-left:1.5px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dl{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}.dl li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.frise{display:grid;gap:5px;margin:14px 0 6px}
+.fw{display:grid;grid-template-columns:38px repeat(7,minmax(0,1fr));gap:3px}
+.fw .wl{font-size:11px;color:var(--mute);line-height:1.15;padding-top:4px}
+.fw.hd .wl,.fw.hd span{font-size:11px;color:var(--mute);text-align:center}
+.fc{min-height:56px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);padding:3px 1px 0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;color:inherit;overflow:hidden}
+.fc .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.2}
+.fc.today{box-shadow:inset 0 0 0 2px var(--hi)}.fc.today .n{color:var(--ink);font-weight:700}
+.fc.sel{border:2px solid var(--ink)}.fc.past{opacity:.45}
+.fc.vac{background:repeating-linear-gradient(135deg,var(--plane) 0 4px,transparent 4px 8px)}
+.tg{font-size:10px;font-weight:700;line-height:1;padding:3px 4px;border-radius:4px;color:#fff;background:var(--c,var(--ink));white-space:nowrap}
+.dt{width:8px;height:8px;border-radius:50%;background:var(--c,var(--ink))}
+.st{margin-top:auto;height:5px;width:100%;background:color-mix(in srgb,var(--c) 30%,transparent)}.st.f{background:var(--c)}.st.a{border-radius:3px 0 0 3px}.st.z{border-radius:0 3px 3px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.chip{padding:8px 12px;border-radius:12px;background:var(--plane);font-size:14px;line-height:1.25}.chip b{display:block;font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.stats div{background:var(--plane);border-radius:12px;padding:10px 12px;font-size:14px}.stats b{display:block;font-size:20px}
+textarea.f{min-height:70px;resize:vertical}
+.pp{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--concrete);background:transparent;margin:6px 6px 0 0;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
+.pp[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pp.vu{opacity:.55;text-decoration:line-through}
+.j0parts{grid-column:1/-1;margin:-2px 0 6px}
+.prog{white-space:pre-line;font-size:14px;color:var(--mute);margin:2px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prog.miss{color:var(--warn)}
+/* Onglet Cours : matière → thème → chapitre → parties, qui se déplient */
+.acc{border:1px solid var(--concrete);border-radius:16px;overflow:hidden;margin:0 0 10px}
+.acc-h{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border:0;text-align:left;cursor:pointer}
+.acc-h.plane{background:var(--plane);min-height:56px}
+.acc-h .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:1px}
+.acc-h .nm{font-weight:600;font-size:18px}.acc-h.plane .nm{font-size:16px}
+.acc-h .rs{font-size:13px;color:var(--mute)}
+.chev{flex:none;transition:transform .15s}.ouvert>.chev,.ouvert .chev.n0{transform:rotate(90deg)}
+.acc-h .sw{width:14px;height:14px;border-radius:3px}
+.th-l{border-top:1px solid var(--rule);background:color-mix(in srgb,var(--plane) 40%,var(--bg))}
+.th-h{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 40px;background:transparent;border:0;text-align:left;cursor:pointer}
+.th-h .nm{flex:1 1 auto;font-weight:600;font-size:15px}.th-h .rs{font-size:13px;color:var(--mute)}
+.th-b{display:flex;flex-direction:column;gap:6px;padding:0 10px 10px 30px}
+.ch-c{background:var(--bg);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.ch-h{width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:9px 12px;background:transparent;border:0;text-align:left;cursor:pointer}
+.ch-h .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}.ch-h .nm{font-size:15px;font-weight:500;line-height:1.25}.ch-h .rs{font-size:12px;color:var(--mute)}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap}.pill.fini{border:0;font-weight:400;color:var(--mute);padding:0}
+.ch-b{display:flex;flex-direction:column;gap:2px;padding:2px 12px 12px;border-top:1px solid var(--plane)}
+.pt{display:flex;align-items:center;gap:9px;font-size:14px;padding-top:7px}.pt .l{flex:1 1 auto;line-height:1.3}.pt .e{font-size:12px;color:var(--mute);white-space:nowrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;box-sizing:border-box;border:1.5px solid var(--ink)}
+.dot.v{background:var(--ink)}.dot.r{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}.dot.a{border-color:var(--mute)}
+.ch-tete{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 10px}.ch-tete h2{margin:0}
+.legende{font-size:12px;color:var(--mute);display:flex;gap:10px}.legende span{display:inline-flex;gap:4px;align-items:center}.legende .dot{width:9px;height:9px}
+#progList .list{border-top:1px solid var(--rule)}#progList .row{padding:10px 14px}#progList .empty{margin:12px 14px}
+.bar{height:4px;border-radius:2px;background:var(--plane);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+[hidden]{display:none!important}
+.nv{border:1.5px solid var(--ink);border-radius:var(--r-lg);padding:12px 14px;margin:0 0 14px}.nv h3{margin:0 0 4px;font-size:16px}
+.nv ul{list-style:none;margin:0;padding:0}.nv li{padding:10px 0;border-top:1px solid var(--plane)}.nv li:first-child{border-top:0}
+.nv .k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}.nv .t{font-weight:600;margin:2px 0}.nv .x{font-size:14px;color:var(--mute);white-space:pre-line}
+.nv .actions{margin-top:8px}
+html.web [data-act=pdfJoindre]{display:none}
+
+/* ---------- Braise (2.8) ---------- */
+.top{align-items:center;padding-top:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:400;font-family:"Pacifico","Hanken Grotesk",cursive;font-size:28px;line-height:1;letter-spacing:0}
+.brand .logo{width:46px;height:34px;object-fit:contain}
+.hdr b{color:var(--accent)}
+:focus-visible{outline-color:var(--accent)}
+ol.timeline{border-top:0;display:grid;gap:8px}
+ol.timeline .blk{background:var(--plane);border-radius:16px;border-bottom:0;padding:12px 10px 12px 14px}
+ol.timeline .blk.now{box-shadow:inset 0 0 0 2px var(--accent)}
+ol.timeline .pause{border-bottom:0;padding:0 0 0 76px}
+.chk{border-color:var(--mute)}
+.blk.done .chk{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.blk.done{opacity:.7}
+.btn{border-color:var(--line2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onAccent);font-weight:600}
+.btn.ghost{color:var(--doux)}
+.ic.send,.ic.on{background:var(--accent);color:var(--onAccent)}
+.seg{border-color:var(--line2)}.seg button+button{border-left-color:var(--line2)}
+.seg button[aria-pressed=true],.pp[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.pp{border-color:var(--line2)}
+input[type=checkbox]{accent-color:var(--accent)}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=time],input[type=number],select,textarea.f{background:var(--plane);border-color:var(--line2)}
+input[type=email],input[type=password]{width:100%;min-height:44px;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink)}
+.banner,.cc{border-color:var(--line2);background:var(--plane)}
+.capture form{background:var(--plane);border-color:var(--line2);box-shadow:0 8px 24px rgb(0 0 0 / .45)}
+.bar i{background:var(--accent)}
+.cd.soon{color:var(--accent)}
+.tg{color:var(--onAccent)}
+.fc{background:var(--plane);border-color:var(--rule)}.fc.sel{border-color:var(--doux)}
+.sheet{background:rgb(0 0 0 / .6)}
+.card{background:var(--plane)}
+.card input[type=text],.card input[type=date],.card input[type=time],.card input[type=number],.card select,.card textarea.f{background:var(--bg)}
+.toast{background:var(--doux);color:var(--hiInk)}
+nav.tabs a[aria-current=page]{color:var(--accent)}
+nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;padding:3px 14px;box-sizing:content-box}
+.nv{border:0;background:var(--plane2);padding:14px 16px}
+.nv h3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.nv li{border-top-color:var(--rule)}
+.acc{border-color:var(--rule);background:var(--plane)}.acc-h{background:var(--plane)}.acc-h.plane{background:var(--plane2)}
+.th-l{background:var(--bg)}.ch-c{background:var(--plane);border-color:var(--rule)}
+.pill{border-color:var(--accent);color:var(--accent)}
+.dot{border-color:var(--accent)}.dot.v{background:var(--accent)}.dot.r{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}.dot.a{border-color:var(--mute)}
+.notes li{background:var(--plane)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="logo" src="logo.svg" alt="" width="46" height="34"><span>Vanna</span></div>
+  <div class="hdr"><span id="hdrDate"></span><span id="hdrCount"></span></div>
+</header>
+
+<main class="wrap">
+  <section id="v-aujourdhui" data-view>
+    <h1 id="dayTitle">Aujourd’hui</h1>
+    <p class="sub" id="daySub">Chargement de ton plan…</p>
+    <div id="nouveautes"></div>
+    <div id="dayBanner"></div>
+    <ul class="notes" id="dayNotes"></ul>
+    <ol class="timeline" id="timeline"><li class="skel"></li><li class="skel"></li><li class="skel"></li></ol>
+    <div class="actions" id="dayActions"></div>
+    <div id="tomorrow"></div>
+    <p class="fine" id="planSource"></p>
+  </section>
+
+  <section id="v-echeances" data-view hidden>
+    <h1>Échéances</h1>
+    <p class="sub">Les semaines qui viennent. Touche un jour pour voir son détail, une ligne pour la modifier.</p>
+    <div class="band" id="concours"></div>
+    <div id="echList"></div>
+    <div class="actions"><button class="btn primary" data-act="newItem">Ajouter une échéance</button></div>
+  </section>
+
+  <section id="v-cours" data-view hidden>
+    <h1>Cours</h1>
+    <div class="acc prog-acc">
+      <button type="button" class="acc-h plane" data-act="coursTog" data-k="prog" id="progTete"></button>
+      <div id="progCorps" hidden>
+        <div id="progList"></div>
+        <p class="fine" style="margin:10px 14px 0">Partage le PDF du programme vers Vanna (Partager → Noter dans Vanna), ou touche une colle pour cocher ses chapitres.</p>
+        <div class="actions" style="margin:10px 14px 14px"><button class="btn small" data-act="pdfJoindre">Joindre un PDF de programme</button></div>
+      </div>
+    </div>
+    <div class="ch-tete"><h2>Tes chapitres</h2><span class="legende"><span><i class="dot v"></i>revue</span><span><i class="dot r"></i>à reprendre</span><span><i class="dot a"></i>à venir</span></span></div>
+    <div id="chapList"></div>
+  </section>
+
+  <section id="v-revisions" data-view hidden>
+    <h1>Révisions</h1>
+    <p class="sub" id="revSub"></p>
+    <div id="revList"></div>
+    <h2>Cahier d’erreurs</h2>
+    <div id="errList"></div>
+    <div class="actions"><button class="btn primary" data-act="errNew">Noter une erreur</button><button class="btn" data-act="bilan">Bilan de la semaine</button></div>
+  </section>
+
+  <section id="v-reglages" data-view hidden>
+    <h1>Réglages</h1>
+    <p class="sub">Tes horaires de travail perso et les durées que Vanna utilise.</p>
+    <div id="setForm"></div>
+  </section>
+</main>
+
+<div class="capture">
+  <div class="partial" id="partial"></div>
+  <form id="capForm" autocomplete="off">
+    <textarea id="capText" rows="1" placeholder="Noter : DS, DM, tâche…" aria-label="Noter quelque chose pour Vanna"></textarea>
+    <button type="button" class="ic" id="mic" aria-label="Dicter" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="ic send" aria-label="Envoyer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+</div>
+
+<nav class="tabs" aria-label="Sections"><div>
+  <a href="#aujourdhui" data-tab="aujourdhui"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Aujourd’hui</a>
+  <a href="#echeances" data-tab="echeances"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Échéances</a>
+  <a href="#cours" data-tab="cours"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h9"/></svg>Cours</a>
+  <a href="#revisions" data-tab="revisions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>Révisions</a>
+  <a href="#reglages" data-tab="reglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</a>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div class="card" id="sheetCard" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="web.js"></script>
+<script src="planner.js"></script>
+<script>
+{
+const P = window.VannaPlanner;
+const CAL = 'Google Calendar';
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const nowISO = () => new Date().toISOString();
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const TYPES = { ds: 'DS', dm: 'DM', interro: 'Interro', prog: 'Programme', todo: 'Tâche', admin: 'Démarche', event: 'Événement', concours: 'Concours', colle: 'Colle' };
+const TICK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+const S = {
+  chapters: [],
+  inbox: [],
+  db: null, mcp: null, sample: null, dict: null, user: null,
+  D: P.parisNow().date, cfgDoc: null, cfg: P.withDefaults({}), items: [], lessons: [], plan: null, logs: [],
+  loaded: { cfg: false, items: false, lessons: false, plan: false }, ready: false, slow: false, noDb: false,
+  events: [], ev: 'wait', local: null, j0open: false, view: 'aujourdhui', parsed: null,
+  errors: [], open: {}, doneSel: null, sel: null
+};
+const APP = !!window.VANNA_APP;
+// Version web (iPhone de la binôme) : même page, données partagées par Firebase (web.js), sans les capacités du téléphone.
+const WEB = !!window.VANNA_WEB;
+
+/* ---------- petites aides ---------- */
+let toastT = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+function subj(s) { return S.cfg.subjects[s] || S.cfg.subjects.autre; }
+function sw(s) { return '<span class="sw" style="--c:' + esc(subj(s).color) + '"></span>'; }
+function dLabel(d) { return P.fmtDay(d); }
+function cdText(d) { const n = P.diffDays(S.D, d); return n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : n < 0 ? 'il y a ' + (-n) + ' j' : 'dans ' + n + ' j'; }
+const chains = {};
+function enqueue(key, task) { const run = (chains[key] || Promise.resolve()).then(task, task); chains[key] = run.catch(() => {}); return run; }
+async function write(path, op, data) {
+  if (!S.db) { toast('Données indisponibles ici : ouvre Vanna dans claude.ai.'); throw new Error('no db'); }
+  try { return await enqueue(path, () => op === 'del' ? S.db.doc(path).delete() : S.db.doc(path)[op](data)); }
+  catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Base pleine : supprime d’anciennes entrées.' : 'Pas pu enregistrer (' + ((e && e.code) || 'erreur') + ').'); throw e; }
+}
+async function saveCfg(partial) { const next = Object.assign({}, S.cfgDoc || {}, partial, { updatedAt: nowISO() }); S.cfgDoc = next; S.cfg = P.withDefaults(next); await write('cfg/main', 'set', next); }
+
+/* ---------- rendu ---------- */
+let rq = false;
+function render() { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; draw(); }); }
+function draw() {
+  drawHeader();
+  if (S.view === 'aujourdhui') drawToday();
+  if (S.view === 'echeances') drawEch();
+  if (S.view === 'revisions') drawRev();
+  if (S.view === 'cours') drawCours();
+  if (S.view === 'reglages') drawSet();
+}
+const SUBJS = () => Object.keys(S.cfg.subjects);
+function subjSelect(name, v) { return '<select name="' + name + '">' + opt(SUBJS().map(k => [k, S.cfg.subjects[k].label]), v || 'autre') + '</select>'; }
+function drawHeader() {
+  $('#hdrDate').textContent = dLabel(S.D);
+  const next = S.items.filter(i => i.type === 'concours' && (i.until || i.date) >= S.D).sort((a, b) => a.date < b.date ? -1 : 1);
+  const c = next.find(i => /ccinp/i.test(i.title)) || next[0];
+  $('#hdrCount').innerHTML = c ? '<b>' + esc(c.title.replace(/^Écrits\s+/i, '')) + '</b> J-' + Math.max(0, P.diffDays(S.D, c.date)) : '';
+}
+
+function currentPlan() { return S.plan || S.local; }
+function computeLocal() {
+  if (S.plan || !S.ready) return;
+  if (S.ev === 'wait') return;
+  S.local = Object.assign(P.plan({ date: S.D, now: P.parisNow().iso, cfg: S.cfgDoc || {}, items: S.items, lessons: S.lessons, errors: S.errors, events: S.events }), { source: 'local' });
+}
+function nowMin() { return P.hm(P.parisNow().time); }
+
+function drawToday() {
+  drawNouveautes();
+  const plan = currentPlan();
+  const info = P.dayInfo(S.D, S.cfg);
+  const evening = info.type === 'cours';
+  $('#dayTitle').textContent = evening ? 'Ce soir' : info.type === 'vacances' ? (info.label || 'Vacances') : info.type === 'ferie' ? 'Jour férié' : 'Aujourd’hui';
+  const banner = $('#dayBanner'), notes = $('#dayNotes'), tl = $('#timeline'), acts = $('#dayActions');
+  banner.innerHTML = '';
+  if (S.noDb) {
+    $('#daySub').textContent = APP ? 'Les données de l’appli sont illisibles : redémarre Vanna.' : 'Ouvre Vanna depuis claude.ai (connecté à ton compte) pour retrouver ton plan et tes données.';
+    tl.innerHTML = ''; notes.innerHTML = ''; acts.innerHTML = ''; return;
+  }
+  if (!plan) {
+    $('#daySub').textContent = S.slow ? 'Tes données mettent du temps à arriver…' : 'Chargement de ton plan…';
+    if (S.ready && S.ev === 'wait') $('#daySub').textContent = 'Lecture de ton agenda…';
+    return;
+  }
+  const work = plan.blocks.filter(b => b.kind !== 'pause');
+  const win = (plan.free && plan.free.length ? plan.free : plan.windows || []);
+  $('#daySub').textContent = work.length
+    ? (win.length ? win.map(w => w[0] + ' → ' + w[1]).join(' · ') + ' · ' : '') + P.fmtDur(plan.minutes || 0) + ' de travail prévu' + (plan.marge >= 15 ? ' · marge ' + P.fmtDur(plan.marge) : '')
+    : 'Rien de prévu dans tes créneaux aujourd’hui.';
+  if (plan.source === 'local') banner.innerHTML = '<div class="banner"><span>Plan calculé à l’instant, pas encore enregistré.</span><button class="btn small primary" data-act="validate">Valider ce plan</button></div>';
+  else if (!APP && plan.calSynced === false && S.cfg.calendar.enabled !== false && S.mcp) banner.innerHTML = '<div class="banner"><span>Ces créneaux ne sont pas encore dans ton agenda.</span><button class="btn small primary" data-act="sendCal">Envoyer à l’agenda</button></div>';
+  if (P.weekday(S.D) === 7) banner.innerHTML += '<div class="banner"><span>C’est dimanche : 10 minutes pour faire le bilan de ta semaine.</span><button class="btn small primary" data-act="bilan">Faire le bilan</button></div>';
+  if (S.ev === 'needs') banner.innerHTML += '<div class="banner"><span>Vanna a besoin de lire ton agenda pour voir tes colles.</span><button class="btn small" data-act="allowCal">Autoriser l’agenda</button></div>';
+  if (S.ev === 'reauth') banner.innerHTML += '<div class="banner"><span>Google Agenda est déconnecté : reconnecte-le dans les réglages de claude.ai (Connecteurs).</span></div>';
+  notes.innerHTML = (plan.notes || []).map(n => '<li' + (/^En retard|^À rendre aujourd/.test(n) ? ' class="warn"' : '') + '>' + esc(n) + '</li>').join('');
+  const nm = nowMin(), isToday = plan.date === P.parisNow().date;
+  let hiId = null;
+  if (isToday) { const cur = work.find(b => !b.done && P.hm(b.start) <= nm && nm < P.hm(b.end)) || work.find(b => !b.done && P.hm(b.start) > nm); hiId = cur && cur.id; }
+  tl.innerHTML = plan.blocks.map(b => b.kind === 'pause' ? '<li class="pause">' + (b.long ? 'vraie pause ' + b.minutes + ' min : lève-toi, mange un truc' : 'pause ' + b.minutes + ' min') + '</li>' : blockHTML(b, b.id === hiId)).join('') ||
+    '<li class="empty">Aucun créneau. Profite, ou ajuste tes horaires du jour.</li>';
+  acts.innerHTML = '<button class="btn" data-act="replan">Recalculer à partir de maintenant</button>' +
+    (plan.minimal ? '<button class="btn" data-act="complet">Revenir au plan complet</button>' : '<button class="btn" data-act="minimal">Plan minimal ce soir</button>') +
+    '<button class="btn" data-act="hours">Mes horaires aujourd’hui</button>';
+  drawTomorrow();
+  const src = $('#planSource');
+  const nCal = Object.keys(plan.cal || {}).length;
+  src.textContent = APP ? (plan.source === 'auto' ? 'Préparé par l’appli ce matin.' : 'Plan enregistré dans l’appli.') + (nCal ? ' ' + nCal + ' créneaux dans ton agenda « Devoirs ».' : '')
+    : plan.source === 'auto' ? 'Préparé automatiquement ce matin' + (nCal ? ' · ' + nCal + ' créneaux dans ton agenda « Devoirs »' : '') + '.'
+    : plan.source === 'app' ? 'Plan validé dans Vanna' + (nCal ? ' · ' + nCal + ' créneaux dans ton agenda « Devoirs »' : '') + '.' : '';
+}
+function blockHTML(b, hi) {
+  const s = b.subject && b.subject !== 'autre' ? subj(b.subject) : null;
+  const open = !!S.open[b.id];
+  const nL = (b.lessons || []).length, nE = (b.errors || []).length;
+  const meta = '<div class="meta">' + (s ? sw(b.subject) + esc(s.label) + ' · ' : '') + b.minutes + ' min' + (b.ressenti ? ' · ' + ({ court: 'plus court', prevu: 'comme prévu', long: 'plus long' })[b.ressenti] : '') + '</div>';
+  let extra = '';
+  if (open && (b.kind === 'j0' || b.kind === 'sr' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro') && nL) {
+    extra = '<ul class="lessons">' + b.lessons.map(l => {
+      const L = S.lessons.find(x => x.id === l.id);
+      const did = L && L.lastDone === S.D, last = did && L.history && L.history[L.history.length - 1];
+      return '<li>' + sw(l.subject) + '<span class="lab">' + esc(l.label) + '</span><span class="stage">' + esc(l.stage) + '</span>' +
+        (did ? '<span class="ok">' + (last && last.r === 'rate' ? 'raté, demain' : last && last.r === 'fragile' ? 'fragile, demain' : 'solide ✓') + '</span>'
+          : (L ? '<span class="seg"><button data-act="lrt" data-l="' + esc(l.id) + '">Raté</button><button data-act="lfr" data-l="' + esc(l.id) + '">Fragile</button><button data-act="lok" data-l="' + esc(l.id) + '">Solide</button></span>' : '')) + '</li>';
+    }).join('') + '</ul>';
+  }
+  if (open && b.kind === 'err' && nE) {
+    extra = '<ul class="lessons">' + b.errors.map(e => '<li>' + sw(e.subject) + '<span class="lab"><b>' + esc(e.label) + '</b>' + (e.fix ? '<br><span class="fine" style="margin:0">' + esc(e.fix) + '</span>' : '') + '</span></li>').join('') + '</ul>';
+  }
+  const firstJ0 = (currentPlan() || { blocks: [] }).blocks.find(x => x.kind === 'j0');
+  if (open && b.kind === 'j0' && firstJ0 && firstJ0.id === b.id) extra += S.j0open ? j0Form() : '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="j0open">+ Vu en cours aujourd’hui</button></div>';
+  if (open && (b.kind === 'td' || b.kind === 'ds' || b.kind === 'colle')) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="errNew" data-s="' + esc(b.subject || '') + '">+ Noter une erreur</button></div>';
+  const pg = open ? progDuBloc(b) : null;
+  if (pg) { const ch = (pg.x && pg.x.chapters) || [];
+    extra += '<div class="actions" style="margin-top:10px"><button class="btn small" ' + pg.attrs + '>' + (ch.length ? 'Chapitres au programme' : 'Choisir les chapitres') + '</button>' + (pg.x && pg.x.pdf && APP ? '<button class="btn small" data-act="pdfOuvrir" data-p="' + esc(pg.x.pdf) + '">Ouvrir le PDF</button>' : '') + '</div>'; }
+  const detail = b.detail;
+  const hint = open ? '' : '<div class="more">' + (nL ? nL + (nL > 1 ? ' séances' : ' séance') + ' · ' : '') + (nE ? nE + (nE > 1 ? ' exercices' : ' exercice') + ' · ' : '') + 'détails</div>';
+  return '<li class="blk k-' + b.kind + (b.done ? ' done' : '') + (hi ? ' now' : '') + '" data-id="' + esc(b.id) + '">' +
+    '<div class="t"><b>' + esc(b.start) + '</b><span>' + esc(b.end) + '</span></div>' +
+    '<div>' + meta + '<h3>' + esc(b.title) + '</h3>' + hint + (open && detail ? '<p class="detail">' + esc(detail) + '</p>' : '') + extra + '</div>' +
+    '<button class="chk" data-act="done" aria-label="' + (b.done ? 'Marquer non fait' : 'Marquer fait') + '" aria-pressed="' + (!!b.done) + '">' + TICK + '</button></li>';
+}
+function j0Parts(s) {
+  const c = chapCourant(s); if (!c || !(c.parts || []).length) return '';
+  const vu = partsVues(s, c.title);
+  return '<div class="j0parts">' + c.parts.map((x, k) => '<button type="button" class="pp' + (vu[x.trim()] ? ' vu' : '') + '" data-act="j0part" data-s="' + s + '" data-k="' + k + '" aria-pressed="false">' + esc(x) + '</button>').join('') + '</div>';
+}
+function j0Form() {
+  const subs = S.cfg.srSubjects.concat(['anglais', 'francais']).filter((v, i, a) => a.indexOf(v) === i);
+  const wd = P.weekday(S.D), info = P.dayInfo(S.D, S.cfg);
+  const todays = info.type === 'cours' ? P.classesOn(wd, S.cfg).map(c => c.s) : [];
+  return '<div class="j0form" id="j0form"><b>Qu’as-tu vu en cours aujourd’hui ?</b>' + subs.map(s =>
+    '<div class="j0row"><label>' + '<input type="checkbox" data-s="' + s + '"' + (todays.indexOf(s) >= 0 ? ' checked' : '') + '>' + sw(s) + esc(subj(s).label) + '</label>' +
+    '<input type="text" data-ch="' + s + '" placeholder="Chapitre" value="' + esc((S.cfg.current || {})[s] || '') + '">' +
+    '<input type="text" class="pt" data-pt="' + s + '" placeholder="Partie (facultatif)">' + j0Parts(s) + '</div>').join('') +
+    '<div class="actions" style="margin:4px 0 0"><button class="btn small primary" data-act="j0save">Enregistrer</button><button class="btn small ghost" data-act="j0close">Fermer</button></div></div>';
+}
+function drawTomorrow() {
+  const T = P.addDays(S.D, 1), el = $('#tomorrow');
+  const colles = S.events.filter(e => e.start && e.start.slice(0, 10) === T && P.isColle(e));
+  const due = S.items.filter(i => (!i.status || i.status === 'open') && i.date === T && i.type !== 'prog' && i.type !== 'concours');
+  if (!colles.length && !due.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<h2>Demain</h2><ul class="list">' + colles.map(e => '<li class="row" data-act="progColle" data-s="' + esc(P.subjectOf(e.title)) + '" data-d="' + T + '"><div class="d"><b>' + esc(e.start.slice(11, 16)) + '</b></div><div><div class="ti">' + esc(e.title) + '</div><div class="su">' + esc(e.location || '') + '</div></div><div></div></li>').join('') +
+    due.map(i => '<li class="row" data-item="' + esc(i.id) + '"><div class="d"><b>' + esc(i.time || '—') + '</b></div><div><div class="ti">' + esc(i.title) + '</div><div class="su">' + sw(i.subject) + '<span class="kind">' + esc(TYPES[i.type] || i.type) + '</span></div></div><div></div></li>').join('') + '</ul>';
+}
+
+/* ---------- échéances ---------- */
+// Le détail d'un jour de la frise, dans une fenêtre.
+function daySheet(d) {
+  const open = S.items.filter(i => !i.status || i.status === 'open'), rows = [];
+  S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) === d).forEach(e => rows.push({ date: d, time: e.start.slice(11, 16), colle: e }));
+  open.filter(i => i.type === 'concours' ? (i.date === d || i.until === d) : i.type !== 'prog' && i.date === d).forEach(i => rows.push({ date: d, time: i.time || '', item: i }));
+  const enCours = open.filter(i => i.type === 'dm' && i.date && (i.start || P.addDays(i.date, -7)) <= d && d < i.date);
+  rows.sort((a, b) => (a.time < b.time ? -1 : 1));
+  const info = P.dayInfo(d, S.cfg), plan = d === S.D ? currentPlan() : null;
+  let h = '<h3>' + esc(P.fmtDay(d).replace(/^./, c => c.toUpperCase())) + '</h3><p class="fine" style="margin-top:0">' + esc(info.type === 'vacances' ? (info.label || 'Vacances') : info.type === 'ferie' ? 'Jour férié' : cdText(d)) + '</p>';
+  h += rows.length ? '<ul class="list">' + rows.map(r => rowHTML(r)).join('') + '</ul>' : '<p class="empty">Ni colle ni échéance ce jour-là.</p>';
+  if (enCours.length) h += '<p class="fine" style="margin:10px 0 4px">En cours :</p><ul class="list">' + enCours.map(i => rowHTML({ date: i.date, time: '', item: i })).join('') + '</ul>';
+  if (plan) h += '<p class="fine" style="margin:10px 0 0">Plan du jour : ' + plan.blocks.filter(b => b.kind !== 'pause').length + ' créneaux, voir Aujourd’hui.</p>';
+  h += '<div class="actions"><button class="btn primary" data-act="newItemDay" data-d="' + d + '">Ajouter une échéance ce jour-là</button><button class="btn ghost" data-act="close">Fermer</button></div>';
+  openSheet(h);
+}
+function drawEch() {
+  const open = S.items.filter(i => !i.status || i.status === 'open');
+  const cc = open.filter(i => i.type === 'concours' && (i.until || i.date) >= S.D).sort((a, b) => a.date < b.date ? -1 : 1);
+  const nxt = t => open.filter(i => i.type === t && i.date && i.date >= S.D).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const colles = S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) >= S.D).sort((a, b) => a.start < b.start ? -1 : 1);
+  const chip = (lab, d, sub) => '<div class="chip">' + esc(lab) + '<b>' + (P.diffDays(S.D, d) === 0 ? 'aujourd’hui' : 'J-' + P.diffDays(S.D, d)) + '</b><span class="fine" style="margin:0">' + esc(sub) + '</span></div>';
+  const ds = nxt('ds'), dm = nxt('dm'), co = colles[0];
+  $('#concours').innerHTML = '<div class="chips">' + (ds ? chip('Prochain DS', ds.date, ds.title) : '') + (dm ? chip('Prochain rendu', dm.date, dm.title) : '') +
+    (co ? chip('Prochaine colle', co.start.slice(0, 10), co.title.split(/\s[–—-]\s/)[0]) : '') + cc.slice(0, 2).map(c => chip(c.title, c.date, dLabel(c.date))).join('') + '</div>';
+  const w0 = P.weekStart(S.D), last = open.reduce((m, i) => i.date && i.date > m && i.type !== 'concours' ? i.date : m, P.addDays(w0, 41));
+  const nW = Math.min(18, Math.max(6, Math.ceil((P.diffDays(w0, last) + 1) / 7)));
+  const dms = open.filter(i => i.type === 'dm' && i.date);
+  const mark = d => {
+    let h = '';
+    open.filter(i => i.date === d && i.type !== 'concours' && i.type !== 'prog').forEach(i => {
+      const c = esc(subj(i.subject).color);
+      h += i.type === 'ds' ? '<span class="tg" style="--c:' + c + '">DS</span>' : i.type === 'dm' ? '<span class="tg" style="--c:' + c + '">DM</span>'
+        : i.type === 'interro' ? '<span class="tg" style="--c:' + c + '">IE</span>' : '<span class="dt" style="--c:' + (i.type === 'event' ? 'var(--ink)' : c) + '"></span>';
+    });
+    S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) === d).forEach(e => { h += '<span class="dt" style="--c:' + esc(subj(P.subjectOf(e.title)).color) + '"></span>'; });
+    // concours : chaque jour des épreuves, mais seulement l’ouverture et la clôture d’une longue période (inscriptions…)
+    cc.filter(c => c.date <= d && d <= (c.until || c.date) && (P.diffDays(c.date, c.until || c.date) <= 7 || d === c.date || d === c.until)).forEach(() => { h += '<span class="tg" style="--c:var(--ink)">C</span>'; });
+    dms.forEach(i => {
+      const a = i.start || P.addDays(i.date, -7);
+      if (d < a || d > i.date) return;
+      const tot = Math.max(1, P.diffDays(a, i.date)), pos = P.diffDays(a, d), est = i.estMin || 240, pct = Math.min(1, (i.doneMin || 0) / est);
+      h += '<span class="st' + (pos / tot < pct ? ' f' : '') + (d === a ? ' a' : '') + (d === i.date ? ' z' : '') + '" style="--c:' + esc(subj(i.subject).color) + '"></span>';
+    });
+    return h;
+  };
+  let fr = '<div class="fw hd"><span></span>' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => '<span>' + x + '</span>').join('') + '</div>';
+  for (let k = 0; k < nW; k++) {
+    const ws = P.addDays(w0, 7 * k), p = ws.split('-');
+    fr += '<div class="fw"><span class="wl">' + (+p[2]) + '<br>' + esc(P.fmtDay(ws).split(' ')[2]) + '</span>';
+    for (let j = 0; j < 7; j++) {
+      const d = P.addDays(ws, j), info = P.dayInfo(d, S.cfg);
+      fr += '<button class="fc' + (d === S.D ? ' today' : '') + (d < S.D ? ' past' : '') + (info.type === 'vacances' ? ' vac' : '') + '' + '" data-act="day" data-d="' + d + '" aria-label="' + esc(dLabel(d)) + '"><span class="n">' + (+d.slice(8)) + '</span>' + mark(d) + '</button>';
+    }
+    fr += '</div>';
+  }
+  let html = '<div class="frise">' + fr + '</div><p class="fine" style="margin:2px 0 0">DS, DM et IE en pastilles, colles en points, la barre d’un DM se remplit avec ton avancement. Touche un jour pour son détail.</p>';
+  const all = [];
+  open.filter(i => i.type !== 'concours').forEach(i => all.push({ date: i.date || '9999', time: i.time || '', item: i }));
+  all.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
+  html += '<details><summary>Toutes les échéances (' + all.length + ')</summary><ul class="list">' + all.map(r => rowHTML(r)).join('') + '</ul></details>';
+  const done = S.items.filter(i => i.status === 'done' && i.updatedAt && (Date.now() - Date.parse(i.updatedAt)) < 21 * 864e5);
+  if (done.length) html += '<details><summary>Terminé récemment (' + done.length + ')</summary><ul class="list">' + done.map(i => rowHTML(null, i)).join('') + '</ul></details>';
+  $('#echList').innerHTML = html;
+}
+function rowHTML(r, it) {
+  if (r && r.colle) {
+    const e = r.colle;
+    return '<li class="row" data-act="progColle" data-s="' + esc(P.subjectOf(e.title)) + '" data-d="' + esc(r.date) + '"><div class="d"><b>' + esc(P.fmtDay(r.date).split(' ').slice(0, 2).join(' ')) + '</b><span>' + esc(r.time) + '</span></div><div><div class="ti">' + esc(e.title) + '</div><div class="su">' + sw(P.subjectOf(e.title)) + '<span class="kind">Colle</span>' + esc(e.location || '') + '</div></div><div class="cd' + (P.diffDays(S.D, r.date) <= 1 ? ' soon' : '') + '">' + cdText(r.date) + '</div></li>';
+  }
+  const i = it || r.item;
+  const est = i.estMin || (i.type === 'dm' ? 240 : 0), pct = est ? Math.min(100, Math.round(100 * (i.doneMin || 0) / est)) : 0;
+  const d = i.date ? P.fmtDay(i.date).split(' ').slice(0, 2).join(' ') : '—';
+  return '<li class="row" data-item="' + esc(i.id) + '"><div class="d"><b>' + esc(d) + '</b><span>' + esc(i.time || (i.date ? P.fmtDay(i.date).split(' ')[2] : '')) + '</span></div><div><div class="ti">' + esc(i.title) + '</div>' +
+    '<div class="su">' + sw(i.subject) + '<span class="kind">' + esc(TYPES[i.type] || i.type) + '</span>' + (i.source === 'mail' ? 'repéré dans tes mails' : '') + '</div>' +
+    (i.type === 'dm' && i.status !== 'done' ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
+    '<div class="cd' + (i.date && P.diffDays(S.D, i.date) <= 1 ? ' soon' : '') + '">' + (i.status === 'done' ? 'fait' : i.date ? cdText(i.date) : '') + '</div></li>';
+}
+
+/* ---------- révisions ---------- */
+function drawRev() {
+  const act = S.lessons.filter(l => !l.status || l.status === 'active');
+  const due = act.filter(l => l.nextDue && l.nextDue <= S.D && l.lastDone !== S.D);
+  $('#revSub').textContent = act.length ? due.length + ' à revoir aujourd’hui · ' + act.length + ' séances suivies (J0, J+1, J+2, J+4, J+8, J+16, J+32, J+64)' : 'Aucune séance suivie pour l’instant. Le soir, note ce que tu as vu en cours : Vanna planifie les révisions J+1, J+2, J+4… tout seul.';
+  const res = S.lessons.filter(l => l.status === 'reserve').length;
+  if (res) $('#revSub').textContent += ' · ' + res + ' en réserve (cours du début d’année, repris en préparant colles et DS)';
+  const by = {};
+  act.forEach(l => { (by[l.subject] = by[l.subject] || []).push(l); });
+  $('#revList').innerHTML = Object.keys(by).map(s => '<h2>' + sw(s) + ' ' + esc(subj(s).label) + '</h2><ul class="list">' + by[s].sort((a, b) => (a.nextDue || '') < (b.nextDue || '') ? -1 : 1).map(l =>
+    '<li class="row" data-lesson="' + esc(l.id) + '"><div class="d"><b>' + esc(P.stageLabel(l, S.cfg)) + '</b><span>vu ' + esc(P.fmtDay(l.learnedOn).split(' ').slice(1).join(' ')) + '</span></div><div><div class="ti">' + esc(P.lessonLabel(l)) + '</div><div class="su">' + (l.lastDone ? 'revu ' + esc(P.relDay(S.D, l.lastDone)) : 'pas encore revu') + '</div></div><div class="cd' + (l.nextDue && l.nextDue <= S.D ? ' soon' : '') + '">' + (l.nextDue ? (l.nextDue <= S.D ? 'à revoir' : cdText(l.nextDue)) : '') + '</div></li>').join('') + '</ul>').join('');
+  const ea = S.errors.filter(e => !e.status || e.status === 'active').sort((a, b) => (a.nextDue || '') < (b.nextDue || '') ? -1 : 1);
+  $('#errList').innerHTML = ea.length ? '<ul class="list">' + ea.map(e => '<li class="row" data-act="errEdit" data-e="' + esc(e.id) + '"><div class="d"><b>' + (e.stage || 0) + '/3</b><span>' + esc(P.ERR_TYPES[e.type] || '') + '</span></div><div><div class="ti">' + sw(e.subject) + ' ' + esc(P.errorLabel(e)) + '</div><div class="su">' + esc(P.trunc(e.fix || e.chapter || '', 90)) + '</div></div><div class="cd' + (e.nextDue && e.nextDue <= S.D ? ' soon' : '') + '">' + (e.nextDue ? (e.nextDue <= S.D ? 'à refaire' : cdText(e.nextDue)) : '') + '</div></li>').join('') + '</ul>'
+    : '<p class="empty">Aucune erreur notée. Après un TD, un DS ou une colle, note chaque exercice raté : Vanna te le fera refaire à J+2, puis 7 et 21 jours plus tard.</p>';
+
+}
+
+/* ---------- réglages ---------- */
+const WD = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+function winInputs(key, wins, first) {
+  const a = wins[0] || ['', ''], b = wins[1] || ['', ''];
+  const inp = (i, j, v, lab) => '<input type="time" data-w="' + key + '" data-i="' + i + '" data-j="' + j + '" value="' + esc(v) + '" aria-label="' + lab + '">';
+  return '<span class="nm">' + esc(first) + '</span>' + inp(0, 0, a[0], 'début') + inp(0, 1, a[1], 'fin') +
+    '<span class="fine" style="margin:0">2e créneau</span>' + inp(1, 0, b[0], 'début du 2e créneau') + inp(1, 1, b[1], 'fin du 2e créneau');
+}
+function drawSet() {
+  if ($('#setForm').dataset.filled === S.cfgStamp) return;
+  const c = S.cfg;
+  let h = '<h2>Créneaux de travail perso</h2><p class="fine" style="margin-top:0">Le soir en semaine tu restes au lycée jusqu’à 21h30. Les débuts de soirée suivent ton emploi du temps (10 min après le dernier cours) : corrige-les si une semaine change. Deuxième créneau facultatif.</p><div class="grid-week" style="margin-top:10px">';
+  for (let d = 1; d <= 7; d++) h += '<div class="wk">' + winInputs(String(d), (c.windows[d] || []), WD[d]) + '</div>';
+  h += '</div><h2>Vacances</h2><div class="grid-week">' + (c.holidays || []).map((v, k) => '<div class="field"><span>' + esc(v.label || 'Vacances') + ' · ' + esc(dLabel(v.from)) + ' → ' + esc(dLabel(v.to)) + '</span><div class="wk">' + winInputs('h' + k, v.windows || [], 'Créneau') + '</div></div>').join('') + '</div>';
+  h += '<h2>Durées</h2><div class="two">' +
+    numF('j0DefaultMin', 'Cours du jour (min)', c.j0DefaultMin) + numF('pauseMin', 'Pause entre blocs (min)', c.pauseMin) +
+    numF('cp.maths', 'Prépa colle de maths', c.collePrep.maths) + numF('cp.physique', 'Prépa colle de physique', c.collePrep.physique) +
+    numF('cp.chimie', 'Prépa colle de chimie', c.collePrep.chimie) + numF('cp.anglais', 'Prépa colle d’anglais', c.collePrep.anglais) +
+    numF('srCap', 'Révisions espacées, maximum par jour', c.sr.capMin) + numF('blockMaxMin', 'Bloc le plus long (min)', c.blockMaxMin) + '</div>' +
+    '<label class="field"><span>Rythme des révisions (jours après le cours)</span><input type="text" data-k="sr" value="' + esc(c.sr.intervals.join(', ')) + '"></label>';
+  h += '<h2>Agenda</h2><label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calOn"' + (c.calendar.enabled !== false ? ' checked' : '') + '> Écrire mes créneaux dans l’agenda « Devoirs »</label>' +
+    '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calRemOn"' + (c.calendar.reminders !== false ? ' checked' : '') + '> Rappels de Google Agenda pour ces créneaux</label>' +
+    '<p class="fine" style="margin:0 0 12px">Coupe-les si tu utilises l’appli Android Vanna : elle t’envoie ses propres notifications, avec un bouton « Fait ».</p>' +
+    numF('calRem', 'Rappel avant chaque créneau (min, 0 = au début)', c.calendar.reminderMin || 0);
+  if (APP) {
+    let pr = {}; try { pr = JSON.parse(window.VannaNatif.prefs() || '{}'); } catch (e) { pr = {}; }
+    const ck = (k, lab, v) => '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-pref="' + k + '"' + (v ? ' checked' : '') + '> ' + esc(lab) + '</label>';
+    h = h.replace(/<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calRemOn"[\s\S]*?(?=<h2>|$)/, '');
+    h += '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="recolor"' + (c.calendar.recolor !== false ? ' checked' : '') + '> Colorer le colloscope : le lycée en gris, les colles à part</label>';
+    if (!WEB) {
+    h += '<h2>Notifications</h2>' + ck('debutSoiree', 'Début de soirée', pr.debutSoiree) + ck('debut', 'Début de chaque créneau', pr.debut) + ck('fin', 'Fin de créneau : « Fini ? »', pr.fin) +
+      ck('bilan', 'Bilan de fin de soirée', pr.bilan) + ck('veille', 'Colles du lendemain', pr.veille) + ck('fait', 'Bouton « Fait ✓ » dans les notifications', pr.fait);
+    const sites = c.veille || [];
+    h += '<h2>Sites suivis</h2><p class="fine" style="margin-top:0">Vanna les ouvre depuis ton téléphone quand tu ouvres l’appli (au plus toutes les 3 h) et te signale ce qui a changé, avec les nouveaux PDF de programmes. Tes mails, ton cahier de prépa et ton reMarkable passent par la tâche du matin et de 17h.</p>' +
+      (sites.length ? '<ul class="list">' + sites.map((x, k) => '<li class="row" style="cursor:default"><div class="d"><b style="font-size:14px">' + esc(subj(x.matiere || 'autre').label) + '</b></div><div><div class="ti">' + esc(x.nom) + '</div><div class="su">' + esc(x.mode === 'rss' ? 'flux RSS personnel' : P.trunc(x.url, 48)) + (x.mode === 'rendu' ? ' · page animée' : '') + (x.connexion ? (window.VannaNatif.connecte && window.VannaNatif.connecte(x.connexion) ? ' · connecté' : ' · pas connecté') : '') + '</div>' + (x.connexion ? '<button class="btn small" type="button" data-act="siteCnx" data-k="' + k + '" style="margin-top:6px">Se connecter</button>' : '') + '</div><button class="btn small ghost" type="button" data-act="siteDel" data-k="' + k + '">Retirer</button></li>').join('') + '</ul>' : '<p class="empty">Aucun site suivi.</p>') +
+      '<div class="actions" style="margin-top:6px"><button class="btn" type="button" data-act="siteNew">Ajouter un site</button><button class="btn" type="button" data-act="veilleNow">Vérifier maintenant</button></div>';
+    h += '<h2>Plan du matin</h2><p class="fine" style="margin-top:0">Chaque matin à 6h30, l’appli prépare le plan du jour avec tes échéances, tes révisions et ton agenda, puis remplit l’agenda « Devoirs ».</p>';
+    let dg = {}; try { dg = JSON.parse(window.VannaNatif.diagnostic ? window.VannaNatif.diagnostic() : '{}'); } catch (e) { dg = {}; }
+    const ok = (b, oui, non) => '<li>' + (b ? '✓ ' : '✗ ') + esc(b ? oui : non) + '</li>';
+    h += '<h2>État de l’appli</h2><ul class="fine" style="list-style:none;padding:0;margin:0 0 8px;line-height:1.8">' +
+      ok(!!dg.moteur, 'Moteur de plan ' + (dg.moteur || ''), 'Moteur de plan en panne : ' + (dg.moteurErreur || '?') + ' (la page calcule quand même le plan à l’ouverture)') +
+      ok(dg.lire && dg.ecrire, 'Agenda autorisé', 'Agenda non autorisé : touche « Autoriser l’agenda » sur Aujourd’hui') +
+      ok(dg.devoirs, 'Agenda « Devoirs » trouvé sur le téléphone', 'Agenda « Devoirs » introuvable : vérifie qu’il est synchronisé dans Google Agenda') +
+      ok(dg.notifs, 'Notifications autorisées', 'Notifications coupées dans les réglages d’Android') +
+      ok(dg.alarmes, 'Réveils à l’heure exacte', 'Réveils approximatifs (quelques minutes de retard possibles)') +
+      (dg.prochaine ? '<li>Prochaine notification : ' + esc(dg.prochaine) + '</li>' : '') +
+      '<li>Vanna ' + esc(dg.version || '') + '</li></ul>';
+    h += '<h2>Mes données</h2><p class="fine" style="margin-top:0">' + (syncEtat().connecte ? 'Tout est sur ce téléphone et, avec Vanna partagé, en ligne (sauf tes PDF et tes sites suivis).' : 'Tout est sur ce téléphone.') + ' Exporte de temps en temps une copie (par exemple dans ton Drive).</p><div class="actions" style="margin-top:0"><button class="btn" type="button" data-act="export">Exporter une copie</button><button class="btn" type="button" data-act="import">Importer une copie</button></div>';
+    }
+    h += partageHTML();
+    h += '<div class="actions"><button class="btn primary" data-act="saveSet">Enregistrer les réglages</button></div>';
+    const f = $('#setForm'); f.innerHTML = h; f.dataset.filled = S.cfgStamp; return;
+  }
+  const lg = S.logs[0];
+  h += '<h2>Passage automatique</h2><p class="fine" style="margin-top:0">Chaque matin (6h41 en semaine et le samedi, 8h47 le dimanche), Vanna lit tes mails de prépa, met à jour tes échéances, reprend les créneaux de la veille cochés depuis ton téléphone, prépare le plan du jour, remplit ton agenda et t’envoie une notification.</p>' +
+    (lg ? '<p>Dernier passage : ' + esc(lg.label || '') + '<br><span class="fine">' + esc(lg.summary || '') + '</span></p>' : '<p class="fine">Pas encore de passage enregistré.</p>');
+  h += '<div class="actions"><button class="btn primary" data-act="saveSet">Enregistrer les réglages</button></div>';
+  const f = $('#setForm'); f.innerHTML = h; f.dataset.filled = S.cfgStamp;
+}
+/* ---------- Vanna partagé (Firebase) : compte et état, dans l'appli comme dans la version web ---------- */
+function syncEtat() { try { return JSON.parse(WEB ? window.VannaWeb.etat() : (window.VannaNatif.syncEtat ? window.VannaNatif.syncEtat() : '{}')) || {}; } catch (e) { return {}; } }
+function partageHTML() {
+  if (!WEB && !(window.VannaNatif && window.VannaNatif.syncEtat)) return '';
+  const e = syncEtat(), q = x => esc(x || '');
+  const quand = e.derniere ? new Date(+e.derniere).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'jamais';
+  let h = '<h2>Vanna partagé</h2>';
+  if (!e.connecte) {
+    h += '<p class="fine" style="margin-top:0">Connecte ton compte pour partager Vanna avec ta binôme : vos coches, vos séances, vos échéances et vos programmes se synchronisent. Ta clé du cahier de prépa et tes PDF restent sur ce téléphone.</p>' +
+      '<label class="field"><span>Adresse e-mail</span><input type="email" id="syncMail" autocomplete="username" value="' + q(e.email) + '"></label>' +
+      '<label class="field"><span>Mot de passe (6 caractères au moins)</span><input type="password" id="syncMdp" autocomplete="current-password"></label>' +
+      '<div class="actions" style="margin-top:0"><button class="btn primary" type="button" data-act="syncCo">Se connecter</button><button class="btn" type="button" data-act="syncCree">Créer mon compte</button><button class="btn ghost" type="button" data-act="syncOubli">Mot de passe oublié ?</button></div>';
+  } else if (!e.verifie) {
+    h += '<p style="margin-top:0">Vérifie ton adresse <b>' + q(e.email) + '</b> : ouvre l’e-mail de Firebase et touche le lien, puis reviens ici.</p>' +
+      '<div class="actions" style="margin-top:0"><button class="btn primary" type="button" data-act="syncVerif">J’ai vérifié</button><button class="btn" type="button" data-act="syncRenvoi">Renvoyer l’e-mail</button><button class="btn ghost" type="button" data-act="syncDeco">Changer de compte</button></div>';
+  } else {
+    h += '<p style="margin-top:0">Connecté : <b>' + q(e.email) + '</b><br><span class="fine">Dernière synchronisation : ' + esc(quand) + (e.enAttente ? ' · ' + e.enAttente + ' en attente d’envoi' : '') + '</span></p>' +
+      (e.erreur ? '<p class="fine" style="color:var(--warn)">' + esc(e.erreur === 'reseau' ? 'Pas de réseau au dernier essai.' : e.erreur === 'PERMISSION_DENIED' ? 'Accès refusé : ce compte n’est pas autorisé.' : 'Dernier essai : ' + e.erreur) + '</p>' : '') +
+      '<div class="actions" style="margin-top:0"><button class="btn" type="button" data-act="syncMaint">Synchroniser maintenant</button><button class="btn ghost" type="button" data-act="syncDeco">Se déconnecter</button></div>';
+  }
+  return h;
+}
+window.__vannaSync = r => { const f = $('#setForm'); if (f) f.dataset.filled = ''; render(); if (r && r.message) toast(r.message); };
+function syncAction(act) {
+  const N = window.VannaNatif, W = window.VannaWeb;
+  const mail = ($('#syncMail') || {}).value || '', mdp = ($('#syncMdp') || {}).value || '';
+  if ((act === 'syncCo' || act === 'syncCree') && (!mail.trim() || mdp.length < 6)) { toast('Adresse et mot de passe (6 caractères au moins).'); return; }
+  if (act === 'syncOubli' && !mail.trim()) { toast('Écris ton adresse e-mail d’abord.'); return; }
+  toast(act === 'syncMaint' ? 'Synchronisation…' : act === 'syncDeco' ? 'Déconnexion…' : 'Un instant…');
+  if (WEB) { if (act === 'syncMaint') W.maintenant(); else if (act === 'syncDeco') W.deconnexion(); return; }
+  if (act === 'syncCo') N.syncConnexion(mail, mdp, false);
+  else if (act === 'syncCree') N.syncConnexion(mail, mdp, true);
+  else if (act === 'syncVerif') N.syncVerifier();
+  else if (act === 'syncRenvoi') N.syncRenvoyer();
+  else if (act === 'syncOubli') N.syncOubli(mail);
+  else if (act === 'syncMaint') N.syncMaintenant();
+  else if (act === 'syncDeco') N.syncDeconnexion();
+}
+function numF(k, lab, v) { return '<label class="field"><span>' + esc(lab) + '</span><input type="number" min="0" max="600" step="5" data-k="' + k + '" value="' + esc(v) + '"></label>'; }
+function readSet() {
+  const f = $('#setForm'), c = S.cfg;
+  const wins = {}, hol = (c.holidays || []).map(h => Object.assign({}, h));
+  f.querySelectorAll('input[data-w]').forEach(inp => {
+    const key = inp.dataset.w, i = +inp.dataset.i, j = +inp.dataset.j;
+    const tgt = key[0] === 'h' ? (hol[+key.slice(1)].windows = hol[+key.slice(1)].windows || [[], []]) : (wins[key] = wins[key] || [[], []]);
+    while (tgt.length < 2) tgt.push([]);
+    tgt[i] = tgt[i] || []; tgt[i][j] = inp.value;
+  });
+  const clean = arr => (arr || []).filter(w => w && w[0] && w[1] && w[1] > w[0]).map(w => [w[0], w[1]]);
+  Object.keys(wins).forEach(k => { wins[k] = clean(wins[k]); });
+  hol.forEach(h => { h.windows = clean(h.windows); });
+  const num = k => { const el = f.querySelector('[data-k="' + k + '"]'); if (!el) return k === 'calRem' ? (c.calendar.reminderMin || 0) : 0; const n = Math.round(+el.value); return isFinite(n) && n >= 0 ? n : 0; };
+  const box = (k, d) => { const el = f.querySelector('[data-k="' + k + '"]'); return el ? el.checked : d; };
+  const iv = f.querySelector('[data-k="sr"]').value.split(/[^0-9]+/).filter(Boolean).map(Number).filter((x, i, a) => i === 0 || x > a[i - 1]);
+  const ivs = iv.length >= 2 ? (iv[0] === 0 ? iv : [0].concat(iv)) : c.sr.intervals;
+  return {
+    windows: wins, holidays: hol, j0DefaultMin: num('j0DefaultMin'), pauseMin: num('pauseMin'), blockMaxMin: Math.max(30, num('blockMaxMin')),
+    collePrep: Object.assign({}, c.collePrep, { maths: num('cp.maths'), physique: num('cp.physique'), chimie: num('cp.chimie'), anglais: num('cp.anglais') }),
+    sr: Object.assign({}, c.sr, { capMin: num('srCap'), intervals: ivs, minutes: ivs.map((x, i) => (c.sr.minutes[i] != null ? c.sr.minutes[i] : 10)) }),
+    calendar: Object.assign({}, (S.cfgDoc || {}).calendar || {}, { enabled: box('calOn', true), reminders: box('calRemOn', c.calendar.reminders !== false), reminderMin: num('calRem'), recolor: box('recolor', c.calendar.recolor !== false) })
+  };
+}
+
+/* ---------- feuilles (modales) ---------- */
+function openSheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').hidden = false; const f = $('#sheetCard').querySelector('input,select,textarea,button'); if (f && !(APP && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) f.focus(); }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetCard').innerHTML = ''; S.parsed = null; }
+// Depuis le widget : ouvre le créneau (et sa feuille « Comment ça s’est passé ? » si demandé).
+window.__vannaOuvrirBloc = (date, id, feuille) => {
+  if (location.hash !== '#aujourdhui') location.hash = '#aujourdhui';
+  S.open[id] = true; render();
+  setTimeout(() => {
+    const el = document.querySelector('.blk[data-id="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center' });
+    const p = currentPlan(), b = p && p.date === date && p.blocks.find(x => x.id === id);
+    if (feuille && b && !b.done) toggleBlock(id);
+  }, 300);
+};
+// Bouton retour d'Android : ferme la feuille ouverte, puis revient à « Aujourd’hui », sinon laisse l'appli se fermer.
+window.__vannaRetour = () => {
+  if (!$('#sheet').hidden) { closeSheet(); S.doneSel = null; return true; }
+  if (S.view !== 'aujourdhui') { location.hash = '#aujourdhui'; return true; }
+  return false;
+};
+function opt(list, v) { return list.map(([k, l]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(l) + '</option>').join(''); }
+function subjOpts(v) { return opt(Object.keys(S.cfg.subjects).map(k => [k, S.cfg.subjects[k].label]), v || 'autre'); }
+function itemSheet(it, d0) {
+  const i = it || { type: 'dm', subject: 'maths', title: '', status: 'open', date: d0 || '' };
+  openSheet('<h3>' + (it ? 'Modifier' : 'Nouvelle échéance') + '</h3><form id="itemForm" data-id="' + esc(it ? it.id : '') + '">' +
+    '<div class="two"><label class="field"><span>Type</span><select name="type">' + opt(Object.keys(TYPES).filter(k => k !== 'colle').map(k => [k, TYPES[k]]), i.type) + '</select></label>' +
+    '<label class="field"><span>Matière</span><select name="subject">' + subjOpts(i.subject) + '</select></label></div>' +
+    '<label class="field"><span>Intitulé</span><input type="text" name="title" required value="' + esc(i.title) + '"></label>' +
+    '<div class="two"><label class="field"><span>Date (rendu, épreuve…)</span><input type="date" name="date" value="' + esc(i.date || '') + '"></label><label class="field"><span>Heure</span><input type="time" name="time" value="' + esc(i.time || '') + '"></label></div>' +
+    '<div class="two"><label class="field"><span>Travail estimé (min)</span><input type="number" name="estMin" min="0" step="15" value="' + esc(i.estMin || '') + '"></label><label class="field"><span>Déjà fait (min)</span><input type="number" name="doneMin" min="0" step="15" value="' + esc(i.doneMin || 0) + '"></label></div>' +
+    '<div class="two"><label class="field"><span>Pas avant le</span><input type="date" name="start" value="' + esc(i.start || '') + '"></label><label class="field"><span>Jusqu’au (programme, concours)</span><input type="date" name="until" value="' + esc(i.until || '') + '"></label></div>' +
+    '<label class="field"><span>Programme</span><textarea class="f" name="programme">' + esc(i.programme || '') + '</textarea></label>' +
+    '<label class="field"><span>Notes</span><textarea class="f" name="notes">' + esc(i.notes || '') + '</textarea></label>' +
+    '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" name="preferWeekend"' + (i.preferWeekend ? ' checked' : '') + '> À caser plutôt le week-end</label>' +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (it ? '<button class="btn" type="button" data-act="itemDone">' + (i.status === 'done' ? 'Rouvrir' : 'Marquer fait / rendu') + '</button><button class="btn ghost" type="button" data-act="itemDel">Supprimer</button>' : '') + '<button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>');
+}
+function lessonSheet(l) {
+  const stages = S.cfg.sr.intervals.map((x, k) => [String(k), x ? 'J+' + x : 'J0']);
+  openSheet('<h3>' + (l ? 'Séance' : 'Séance déjà vue') + '</h3><form id="lessonForm" data-id="' + esc(l ? l.id : '') + '">' +
+    '<label class="field"><span>Matière</span><select name="subject">' + subjOpts(l ? l.subject : 'physique') + '</select></label>' +
+    '<label class="field"><span>Chapitre</span><input type="text" name="chapter" required value="' + esc(l ? l.chapter : '') + '"></label>' +
+    '<label class="field"><span>Partie</span><input type="text" name="part" value="' + esc(l ? l.part : '') + '"></label>' +
+    '<div class="two"><label class="field"><span>Vu en cours le</span><input type="date" name="learnedOn" value="' + esc(l ? l.learnedOn : P.addDays(S.D, -1)) + '"></label>' +
+    (l ? '<label class="field"><span>Prochaine révision</span><input type="date" name="nextDue" value="' + esc(l.nextDue || '') + '"></label>' : '<span></span>') + '</div>' +
+    (l ? '<label class="field"><span>Étape</span><select name="stage">' + opt(stages, String(l.stage || 0)) + '</select></label>' : '<p class="fine">Elle sera à réviser dès aujourd’hui (étape J+1).</p>') +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (l ? '<button class="btn ghost" type="button" data-act="lessonDel">Supprimer</button>' : '') + '<button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>');
+}
+function confirmSheet(title, text, yes, onYes) {
+  openSheet('<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><div class="actions"><button class="btn primary" data-act="yes">' + esc(yes) + '</button><button class="btn ghost" data-act="close">Annuler</button></div>');
+  S.onYes = onYes;
+}
+/* ---------- cours : programmes et chapitres ---------- */
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Mots-clés d'un titre de chapitre, pour le retrouver dans un programme (« Ondes EM » ≈ « Ondes électromagnétiques dans le vide »).
+const ABREV = { em: 'electromagnetique', elec: 'electrique', thermo: 'thermodynamique', meca: 'mecanique', proba: 'probabilite', probas: 'probabilite', stat: 'statistique', ev: 'espace vectoriel', qm: 'quantique', redox: 'oxydoreduction', cinet: 'cinetique' };
+const VIDES = ' de du des la le les et en dans a au aux d l un une sur par pour avec ';
+function motsCles(t) {
+  const out = [];
+  norm(t).split(' ').forEach(w => { (ABREV[w] || w).split(' ').forEach(x => { if (x.length < 3 || VIDES.indexOf(' ' + x + ' ') >= 0) return; x = x.replace(/(s|x)$/, ''); if (out.indexOf(x) < 0) out.push(x); }); });
+  return out;
+}
+function couvre(titre, mots) { const k = motsCles(titre); return k.length > 0 && k.every(x => mots.indexOf(x) >= 0); }
+// Code d'un chapitre en tête de titre (« EM1 · Sources… », « Chapitre EM2 : … », « CQ1 Description… ») et titre sans ce code.
+// Le code est en capitales et suivi d'un séparateur ou d'un mot en capitale (« CQ1  Description… ») : « T1 et T2 » n'en est pas un.
+const RE_CODE = /^\s*(?:(?:[Cc]hap(?:itre|\.)?|CHAP(?:ITRE|\.)?)\s*)?([A-Z]{1,3}\d{1,2})(?=\s*[·.)\-–:]|\s+[A-ZÀ-Ý]|\s*$)\s*[·.)\-–:]?\s*/;
+function codeChap(t) { const m = String(t || '').match(RE_CODE); return m ? m[1].toUpperCase() : null; }
+function sansCode(t) { return String(t || '').replace(RE_CODE, '').trim() || String(t || '').trim(); }
+// Même chapitre ? Même code, ou (sans code des deux côtés à comparer) les mots-clés de l'un sont tous dans l'autre :
+// « Electrostatique » = « EM2 · Électrostatique », « Ondes EM » = « Ondes électromagnétiques dans le vide », mais CQ1 ≠ CQ2.
+function memeChapitre(a, b) {
+  const ca = codeChap(a), cb = codeChap(b);
+  if (ca && cb) return ca === cb;
+  const ka = motsCles(sansCode(a)), kb = motsCles(sansCode(b));
+  return ka.length > 0 && kb.length > 0 && (ka.every(x => kb.indexOf(x) >= 0) || kb.every(x => ka.indexOf(x) >= 0));
+}
+function chapSubjects() { return S.cfg.srSubjects.concat(['anglais', 'francais', 'info']).filter((v, i, a) => a.indexOf(v) === i); }
+// Chapitres d'une matière : ceux enregistrés, complétés par ce que tu as noté le soir (séances) — le plan se construit tout seul.
+function chapsOf(s) {
+  const out = S.chapters.filter(c => c.subject === s && c.status !== 'archive').map(c => Object.assign({}, c, { parts: (c.parts || []).slice(), debut: c.createdAt || '9999' }));
+  const byT = {}; out.forEach(c => { byT[c.title] = c; });
+  S.lessons.filter(l => l.subject === s && l.chapter).sort((x, y) => (x.learnedOn || '') < (y.learnedOn || '') ? -1 : 1).forEach(l => {
+    let c = byT[l.chapter];
+    if (!c) { c = byT[l.chapter] = { id: null, subject: s, title: l.chapter, parts: [], status: 'active', debut: l.learnedOn || '9999' }; out.push(c); }
+    if ((l.learnedOn || '9999') < c.debut) c.debut = l.learnedOn;
+    const pt = (l.part || '').trim(); if (pt && c.parts.map(x => x.trim()).indexOf(pt) < 0) c.parts.push(pt);
+  });
+  const cur = (S.cfg.current || {})[s];
+  if (cur && !byT[cur]) out.push({ id: null, subject: s, title: cur, parts: [], status: 'active', debut: '9999' });
+  return out.sort((x, y) => (x.order || 0) - (y.order || 0) || (x.debut < y.debut ? -1 : x.debut > y.debut ? 1 : 0));
+}
+function chapCourant(s) { const cur = (S.cfg.current || {})[s]; return cur ? chapsOf(s).find(c => c.title === cur) || null : null; }
+function partsVues(subject, title) { const v = {}; S.lessons.forEach(l => { if (l.subject === subject && l.chapter === title) v[(l.part || '').trim()] = 1; }); return v; }
+// Thèmes des chapitres : rangés d'après leur code (T, M, EM, CO, CQ…) ou leur titre ; un chapitre peut porter son propre thème.
+const THEMES = {
+  maths: [['Analyse', /[ée]quations? diff[ée]rentielles?/i], ['Algèbre', /alg[eè]bre|r[ée]duction|matric|endomorph|vectoriel|polyn[oô]m|d[ée]terminant|lin[ée]aire|euclid|pr[ée]hilbert|orthogon|produit scalaire|bilin|dualit/i],
+    ['Séries', /s[ée]ries?\b|suites? (et s[ée]ries )?de fonctions/i],
+    ['Probabilités', /proba|al[ée]atoire|variables? |esp[ée]rance|d[ée]nombr/i],
+    ['Analyse', /int[ée]gr|fonction|d[ée]riv|[ée]quations? diff|analyse|calcul|asymptot|topolog|norm/i]],
+  physique: [['Thermodynamique', /^T\d|thermo|diffusion|rayonnement|chaleur|transfert/i],
+    ['Mécanique', /^M\d|m[ée]canique|r[ée]f[ée]rentiel|fluide|dynamique|cin[ée]matique/i],
+    ['Électromagnétisme', /^EM\d|[ée]lectro|magn[ée]t|maxwell|induction|champ|charge/i],
+    ['Ondes et optique', /^O\d|onde|optique|interf[ée]r|diffraction|lumi/i],
+    ['Physique quantique', /^Q\d|quantique|schr[oö]dinger/i]],
+  chimie: [['Chimie organique', /^CO\d|organique|hydrocarbure|alc[eè]n|r[ée]activit[ée]|synth[eè]se|carbonyl|aromat/i],
+    ['Chimie quantique', /^CQ\d|quantique|orbital|atome|liaison/i],
+    ['Thermochimie', /^TC\d|thermochimie|[ée]quilibre|enthalpie|potentiel chimique/i],
+    ['Chimie des solutions', /^C[SE]\d|solution|oxydo|[ée]lectrochim|pr[ée]cipit|complexe|acide|courbe/i],
+    ['Cinétique', /cin[ée]tique|vitesse/i]]
+};
+function themeDe(s, c) { if (c.theme) return c.theme; const t = (THEMES[s] || []).find(x => x[1].test(c.title)); return t ? t[0] : 'Autres'; }
+const ORDRE_THEMES = { maths: ['Algèbre', 'Analyse', 'Séries', 'Probabilités'] };
+function ordreThemes(s) { return (ORDRE_THEMES[s] || (THEMES[s] || []).map(x => x[0])).concat(['Autres']); }
+function coursOuvert() { if (!S.coursOuvert) { try { S.coursOuvert = JSON.parse(localStorage.getItem('vanna.coursOuvert') || 'null'); } catch (e) { } S.coursOuvert = S.coursOuvert || { prog: false }; } return S.coursOuvert; }
+const CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// État d'une partie : revue (séance suivie), à reprendre (en réserve), à venir (dans le plan, pas encore vue).
+function etatPartie(s, ch, pt) {
+  const ls = S.lessons.filter(l => l.subject === s && l.chapter === ch && (l.part || '').trim() === pt.trim());
+  if (!ls.length) return { k: 'a', e: 'à venir' };
+  if (ls.every(l => l.status === 'reserve')) return { k: 'r', e: 'à reprendre' };
+  const l = ls.filter(l => l.status !== 'reserve').sort((a, b) => (a.nextDue || '9') < (b.nextDue || '9') ? -1 : 1)[0];
+  if (l.status === 'done') return { k: 'v', e: 'acquise' };
+  if (!l.lastDone && (l.stage || 0) === 0) return { k: 'v', e: 'vue ' + (l.learnedOn === S.D ? 'aujourd’hui' : P.relDay(S.D, l.learnedOn || S.D)) };
+  return { k: 'v', e: l.nextDue && l.nextDue <= S.D ? 'à revoir' : 'revue' + (l.nextDue ? ' · ' + cdText(l.nextDue) : '') };
+}
+function drawChapters() {
+  const O = coursOuvert(), cur0 = S.cfg.current || {};
+  let h = '';
+  chapSubjects().forEach(s => {
+    const cs = chapsOf(s).filter(c => c.status !== 'archive'); if (!cs.length) return;
+    const cur = cur0[s], so = !!O['s:' + s], enc = cs.find(c => c.title === cur);
+    h += '<div class="acc"><button type="button" class="acc-h' + (so ? ' ouvert' : '') + '" data-act="coursTog" data-k="s:' + esc(s) + '" aria-expanded="' + so + '">' + sw(s) +
+      '<span class="tx"><span class="nm">' + esc(subj(s).label) + '</span><span class="rs">' + cs.length + (cs.length > 1 ? ' chapitres' : ' chapitre') + (enc ? ' · en cours : ' + esc(enc.title.replace(/^[A-Z]{1,3}\d+\s*·\s*/, '')) : '') + '</span></span>' + CHEV + '</button>';
+    if (so) {
+      const par = {}; cs.forEach(c => { const t = themeDe(s, c); (par[t] = par[t] || []).push(c); });
+      ordreThemes(s).concat(Object.keys(par).filter(t => ordreThemes(s).indexOf(t) < 0)).filter(t => par[t]).forEach(t => {
+        const k = 't:' + s + '/' + t, to = !!O[k], tc = par[t], te = tc.some(c => c.title === cur);
+        h += '<div class="th-l"><button type="button" class="th-h' + (to ? ' ouvert' : '') + '" data-act="coursTog" data-k="' + esc(k) + '" aria-expanded="' + to + '"><span class="nm">' + esc(t) + '</span><span class="rs">' + tc.length + (tc.length > 1 ? ' chapitres' : ' chapitre') + (te ? ' · en cours' : '') + '</span>' + CHEV + '</button>';
+        if (to) {
+          h += '<div class="th-b">' + tc.map(c => {
+            const kc = 'c:' + s + '/' + c.title, co = !!O[kc], parts = c.parts || [], et = parts.map(p => etatPartie(s, c.title, p)), n = { v: 0, r: 0, a: 0 };
+            et.forEach(e => { n[e.k]++; });
+            const bits = []; if (n.v) bits.push(n.v + (n.v > 1 ? ' revues' : ' revue')); if (n.r) bits.push(n.r + ' à reprendre'); if (n.a) bits.push(n.a + ' à venir');
+            const etat = c.title === cur ? '<span class="pill">en cours</span>' : c.status === 'done' ? '<span class="pill fini">fini</span>' : '';
+            let x = '<div class="ch-c"><button type="button" class="ch-h' + (co ? ' ouvert' : '') + '" data-act="coursTog" data-k="' + esc(kc) + '" aria-expanded="' + co + '"><span class="tx"><span class="nm">' + esc(c.title) + '</span><span class="rs">' + esc(bits.join(' · ') || 'Plan vide') + '</span></span>' + etat + '</button>';
+            if (co) {
+              x += '<div class="ch-b">' + (parts.length ? parts.map((p, i) => '<div class="pt"><i class="dot ' + et[i].k + '"></i><span class="l">' + esc(p) + '</span><span class="e">' + esc(et[i].e) + '</span></div>').join('') : '<p class="fine" style="margin:8px 0 0">Pas encore de plan : il se remplit avec « Vu en cours », ou touche « Modifier le plan ».</p>') +
+                '<div class="actions" style="margin-top:10px">' + (c.id && (WEB ? c.lien : (c.pdf || c.lien)) && APP ? '<button class="btn small" data-act="chapNotes" data-c="' + esc(c.id) + '">' + (c.pdf ? 'Le poly' : 'Mes notes') + '</button>' : '') +
+                '<button class="btn small ghost" data-act="chapEdit" data-s="' + esc(s) + '" data-t="' + esc(c.title) + '">Modifier le plan</button></div></div>';
+            }
+            return x + '</div>';
+          }).join('') + '</div>';
+        }
+        h += '</div>';
+      });
+    }
+    h += '</div>';
+  });
+  $('#chapList').innerHTML = (h || '<p class="empty">Pas encore de chapitre. Le soir, note dans « Vu en cours » ce que tu as vu : les chapitres et leurs parties apparaîtront ici tout seuls.</p>') +
+    '<div class="actions"><button class="btn" data-act="chapNew">Ajouter un chapitre</button><button class="btn" data-act="backfill">Ajouter une séance déjà vue</button></div>';
+}
+function chapSheet(c, subject) {
+  const s = c ? c.subject : (subject || 'physique'), cur = (S.cfg.current || {})[s];
+  openSheet('<h3>' + (c ? 'Chapitre' : 'Nouveau chapitre') + '</h3><form id="chapForm" data-id="' + esc(c && c.id ? c.id : '') + '" data-old="' + esc(c ? c.title : '') + '" data-olds="' + esc(c ? c.subject : '') + '">' +
+    '<label class="field"><span>Matière</span><select name="subject">' + subjOpts(s) + '</select></label>' +
+    '<label class="field"><span>Titre du chapitre</span><input type="text" name="title" required value="' + esc(c ? c.title : '') + '" placeholder="ex. Ondes électromagnétiques"></label>' +
+    '<label class="field"><span>Plan : une partie par ligne (il se complète tout seul le soir)</span><textarea class="f" name="parts" rows="7" placeholder="§1 Équations de Maxwell&#10;§2 Propagation dans le vide">' + esc(c ? c.parts.join('\n') : '') + '</textarea></label>' +
+    '<label class="field"><span>Thème</span><input type="text" name="theme" list="themesListe" value="' + esc(c ? themeDe(s, c) : '') + '" placeholder="rangé tout seul"><datalist id="themesListe">' + Object.keys(THEMES).map(k => ordreThemes(k).map(t => '<option value="' + esc(t) + '"></option>').join('')).join('') + '</datalist></label>' +
+    '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" name="courant"' + (!c || c.title === cur ? ' checked' : '') + '> C’est le chapitre en cours</label>' +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (c && c.id && (WEB ? c.lien : (c.lien || c.pdf)) && APP ? '<button class="btn" type="button" data-act="chapNotes" data-c="' + esc(c.id) + '">' + (c.pdf ? 'Le poly' : 'Mes notes') + '</button>' : '') + (c && c.id ? '<button class="btn" type="button" data-act="chapFini">' + (c.status === 'done' ? 'Pas fini' : 'Chapitre fini') + '</button><button class="btn ghost" type="button" data-act="chapDel">Supprimer</button>' : '') + '<button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>');
+}
+// Programme d'une colle (semaine) ou d'un DS : chapitres et PDF.
+function progDe(s, d) { return P.programmeFor(s, d, S.items); }
+function progResume(x) {
+  const ch = (x && x.chapters) || [];
+  return { ok: ch.length > 0, texte: (ch.length ? ch.join(' · ') : 'Chapitres à choisir') + (x && x.pdf ? ' · PDF' : '') };
+}
+function progDuBloc(b) {
+  const k = b.key || '';
+  if (b.kind === 'colle') { const m = k.match(/^colle:(\w+):(\d{4}-\d{2}-\d{2})/); if (!m) return null; return { x: progDe(m[1], m[2]), attrs: 'data-act="progColle" data-s="' + esc(m[1]) + '" data-d="' + m[2] + '"' }; }
+  if (b.kind === 'ds' || b.kind === 'interro') { const id = k.replace(/^(ds|int):/, '').split('#')[0], it = S.items.find(i => i.id === id); if (!it) return null; return { x: it, attrs: 'data-act="progItem" data-i="' + esc(id) + '"' }; }
+  return null;
+}
+function drawProgs() {
+  const rows = [], vus = {};
+  S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) >= S.D && e.start.slice(0, 10) <= P.addDays(S.D, 10)).sort((a, b) => a.start < b.start ? -1 : 1).forEach(e => {
+    const X = e.start.slice(0, 10), su = P.subjectOf(e.title); if (vus[su + X]) return; vus[su + X] = 1;
+    const r = progResume(progDe(su, X));
+    rows.push('<li class="row" data-act="progColle" data-s="' + esc(su) + '" data-d="' + X + '"><div class="d"><b>' + esc(P.fmtDay(X).split(' ').slice(0, 2).join(' ')) + '</b><span>' + esc(e.start.slice(11, 16).replace(':', 'h')) + '</span></div><div><div class="ti">' + sw(su) + ' ' + esc(e.title) + '</div>' +
+      '<p class="prog' + (r.ok ? '' : ' miss') + '">' + esc(r.texte) + '</p></div><span class="cd"></span></li>');
+  });
+  S.items.filter(i => (!i.status || i.status === 'open') && (i.type === 'ds' || i.type === 'interro') && i.date >= S.D && i.date <= P.addDays(S.D, 21)).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 4).forEach(i => {
+    const r = progResume(i);
+    rows.push('<li class="row" data-act="progItem" data-i="' + esc(i.id) + '"><div class="d"><b>' + esc(P.fmtDay(i.date).split(' ').slice(0, 2).join(' ')) + '</b><span>' + esc(cdText(i.date)) + '</span></div><div><div class="ti">' + sw(i.subject) + ' ' + esc(i.title) + '</div>' +
+      '<p class="prog' + (r.ok ? '' : ' miss') + '">' + esc(r.texte) + '</p></div><span class="cd"></span></li>');
+  });
+  $('#progList').innerHTML = rows.length ? '<ul class="list">' + rows.join('') + '</ul>' : '<p class="empty">Pas de colle ni de DS dans les jours qui viennent.</p>';
+  // Bandeau replié : la prochaine colle (ou le prochain DS) et ce qui manque.
+  const O = coursOuvert(), prem = [];
+  S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) >= S.D).sort((a, b) => a.start < b.start ? -1 : 1).slice(0, 1).forEach(e => { const X = e.start.slice(0, 10), su = P.subjectOf(e.title), r = progResume(progDe(su, X)); prem.push({ d: X, t: 'colle ' + P.withDe(S.cfg, su).replace(/^(de |d’)/, m => m), ok: r.ok, r: r.texte }); });
+  S.items.filter(i => (!i.status || i.status === 'open') && (i.type === 'ds' || i.type === 'interro') && i.date >= S.D).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 1).forEach(i => { const r = progResume(i); prem.push({ d: i.date, t: i.title, ok: r.ok, r: r.texte }); });
+  prem.sort((a, b) => a.d < b.d ? -1 : 1);
+  const p0 = prem[0];
+  $('#progTete').className = 'acc-h plane' + (O.prog ? ' ouvert' : ''); $('#progTete').setAttribute('aria-expanded', String(!!O.prog));
+  $('#progTete').innerHTML = '<span class="tx"><span class="nm">Programmes à venir</span><span class="rs">' + (p0 ? 'Prochain : ' + esc(P.fmtDay(p0.d).split(' ').slice(0, 2).join(' ')) + ' · ' + esc(p0.t) + ' · <span style="color:' + (p0.ok ? 'var(--mute)' : 'var(--warn)') + '">' + esc(p0.ok ? P.trunc(p0.r, 40) : 'chapitres à choisir') + '</span>' : 'Rien dans les jours qui viennent') + '</span></span><span class="rs" style="font-variant-numeric:tabular-nums">' + (rows.length || '') + '</span>' + CHEV;
+  $('#progCorps').hidden = !O.prog;
+}
+function drawCours() { drawProgs(); drawChapters(); }
+// Ce à quoi un programme peut se rattacher : les colles de la matière (par semaine) et ses DS ou interros.
+function ciblesProg(s) {
+  const out = [], vus = {};
+  S.events.filter(e => P.isColle(e) && e.start && P.subjectOf(e.title) === s && e.start.slice(0, 10) >= S.D && e.start.slice(0, 10) <= P.addDays(S.D, 35)).sort((a, b) => a.start < b.start ? -1 : 1).forEach(e => {
+    const X = e.start.slice(0, 10), w = P.weekStart(X); if (vus[w]) return; vus[w] = 1;
+    out.push(['colle:' + X, 'Colle ' + P.withDe(S.cfg, s) + ' du ' + P.fmtDay(X)]);
+  });
+  const lun = P.addDays(P.weekStart(S.D), 7);
+  if (!vus[P.weekStart(S.D)]) out.unshift(['colle:' + P.weekStart(S.D), 'Colles de cette semaine']);
+  if (!vus[lun]) out.push(['colle:' + lun, 'Colles de la semaine du ' + P.fmtDay(lun)]);
+  S.items.filter(i => (!i.status || i.status === 'open') && (i.type === 'ds' || i.type === 'interro') && (i.subject === s || (i.subjects || []).indexOf(s) >= 0) && i.date >= S.D).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 4)
+    .forEach(i => out.push(['item:' + i.id, i.title + ' (' + P.fmtDay(i.date) + ')']));
+  return out;
+}
+function progSheet(o) {
+  const st = S.prog = S.prog && o.garder ? S.prog : { subject: o.subject || 'physique', cible: o.cible, pdf: o.pdf || null, chapters: {}, trouves: o.trouves || [], note: o.note || '' };
+  if (!o.garder) {
+    const x = o.cible && o.cible.indexOf('item:') === 0 ? S.items.find(i => i.id === o.cible.slice(5)) : o.cible ? progDe(st.subject, o.cible.slice(6)) : null;
+    ((x && x.chapters) || []).concat(o.chapters || []).forEach(c => { st.chapters[c] = 1; });
+    if (!st.pdf && x && x.pdf) st.pdf = { id: x.pdf, nom: x.pdfNom || 'programme.pdf' };
+  }
+  const cibles = ciblesProg(st.subject);
+  if (!st.cible || !cibles.some(c => c[0] === st.cible)) { if (st.cible) cibles.unshift([st.cible, st.cible.indexOf('item:') === 0 ? 'Devoir' : 'Colles de la semaine du ' + P.fmtDay(P.weekStart(st.cible.slice(6)))]); else st.cible = cibles[0][0]; }
+  const connus = chapsOf(st.subject).map(c => c.title);
+  // Un titre lu ailleurs qui est en fait un de tes chapitres (« Electrostatique » pour « EM2 · Électrostatique ») est rattaché à celui-ci.
+  const tien = t => connus.indexOf(t) >= 0 ? t : connus.find(c => memeChapitre(c, t)) || null;
+  Object.keys(st.chapters).forEach(c => { const k = tien(c); if (k && k !== c) { delete st.chapters[c]; st.chapters[k] = 1; } });
+  st.trouves = st.trouves.filter(t => !tien(t));
+  const nouveaux = st.trouves.slice();
+  Object.keys(st.chapters).forEach(c => { if (connus.indexOf(c) < 0 && nouveaux.indexOf(c) < 0) nouveaux.push(c); });
+  const chip = t => '<button type="button" class="pp" data-act="progCh" data-t="' + esc(t) + '" aria-pressed="' + (st.chapters[t] ? 'true' : 'false') + '">' + esc(t) + '</button>';
+  openSheet('<h3>Programme</h3>' + (st.note ? '<p class="fine" style="margin-top:0">' + esc(st.note) + '</p>' : '') + '<form id="progForm">' +
+    '<div class="two"><label class="field"><span>Matière</span><select name="subject" data-act-change="progSubj">' + subjOpts(st.subject) + '</select></label>' +
+    '<label class="field"><span>Pour</span><select name="cible">' + opt(cibles, st.cible) + '</select></label></div>' +
+    '<div class="fine" style="margin:6px 0 0">Chapitres au programme :</div><div>' + (connus.length ? connus.map(chip).join('') : '<span class="fine">Aucun chapitre noté dans cette matière pour l’instant.</span>') + '</div>' +
+    (nouveaux.length ? '<div class="fine" style="margin:10px 0 0">Nouveaux chapitres trouvés dans le PDF :</div><div>' + nouveaux.map(chip).join('') + '</div>' : '') +
+    '<label class="field" style="margin-top:10px"><span>Autre chapitre</span><input type="text" name="autre" placeholder="Titre d’un chapitre pas encore dans Vanna"></label>' +
+    '<div class="actions" style="margin-top:4px">' + (st.pdf ? '<button class="btn small" type="button" data-act="pdfOuvrir" data-p="' + esc(st.pdf.id) + '">Ouvrir ' + esc(P.trunc(st.pdf.nom, 28)) + '</button><button class="btn small ghost" type="button" data-act="pdfRetirer">Retirer le PDF</button>'
+      : (APP ? '<button class="btn small" type="button" data-act="pdfJoindre" data-garder="1">Joindre le PDF</button>' : '')) + '</div>' +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>');
+}
+/* ---------- nouveautés (tâche du matin et sites suivis) ---------- */
+const KIND_NV = { plans: 'Plans de cours', prog: 'Programme', echeance: 'Échéance', seances: 'Vu en cours', info: 'Annonce', doc: 'Document', site: 'Site suivi', travail: 'Ton travail' };
+function nvActions(x) {
+  const a = [];
+  if (x.k === 'prog') a.push('<button class="btn small primary" data-act="nvProg" data-n="' + esc(x.id) + '">Voir les chapitres</button>');
+  if (x.k === 'echeance') a.push('<button class="btn small primary" data-act="nvEch" data-n="' + esc(x.id) + '">Ajouter</button>');
+  if (x.k === 'seances') a.push('<button class="btn small primary" data-act="nvSeances" data-n="' + esc(x.id) + '">Ajouter les séances</button>');
+  if (x.k === 'plans') { const n = (x.chapitres || []).length; a.push('<button class="btn small primary" data-act="nvPlans" data-n="' + esc(x.id) + '">' + (x.remplace ? 'Remplacer le plan' : 'Ajouter ' + (n > 1 ? 'les ' + n + ' chapitres' : 'le chapitre')) + '</button>'); }
+  if (x.pdf && APP && !WEB) a.push('<button class="btn small" data-act="pdfOuvrir" data-p="' + esc(x.pdf) + '">Ouvrir le PDF</button>');
+  if (x.lien && APP) a.push('<button class="btn small" data-act="nvLien" data-n="' + esc(x.id) + '">Ouvrir</button>');
+  a.push('<button class="btn small ghost" data-act="nvVu" data-n="' + esc(x.id) + '">' + (x.k === 'info' || x.k === 'doc' || x.k === 'site' || x.k === 'travail' ? 'Vu' : 'Ignorer') + '</button>');
+  return '<div class="actions">' + a.join('') + '</div>';
+}
+function nvTexte(x) {
+  if (x.k === 'prog') return (x.titre || 'Programme ' + P.withDe(S.cfg, x.subject || 'autre')) + (x.semaine ? ' · semaine du ' + P.fmtDay(x.semaine).split(' ').slice(1).join(' ') : '') + '\n' + (x.chapitres || []).join(' · ');
+  if (x.k === 'echeance') return (x.title || '') + (x.date ? ' · ' + P.fmtDay(x.date) + (x.time ? ' à ' + x.time.replace(':', 'h') : '') : '') + (x.notes ? '\n' + x.notes : '');
+  if (x.k === 'seances') return (x.date ? P.fmtDay(x.date) + ' · ' : '') + subj(x.subject || 'autre').label + ' — ' + (x.chapitre || '') + (x.parties && x.parties.length ? '\n' + x.parties.join(' · ') : '');
+  if (x.k === 'site') return (x.nouveau || []).slice(0, 8).join('\n');
+  if (x.k === 'plans') return (x.titre ? x.titre + '\n' : '') + (x.chapitres || []).map(c => { const v = (c.parties || []).length, a = (c.aVenir || []).length, d = [];
+    if (v) d.push(v + (v > 1 ? ' parties vues' : ' partie vue')); if (a) d.push(a + ' à venir'); if (c.statut === 'en cours') d.push('en cours');
+    return '• ' + (c.chapitre || '') + (d.length ? ' (' + d.join(', ') + ')' : ''); }).join('\n');
+  return (x.title ? x.title + (x.text ? '\n' : '') : '') + (x.text || x.resume || '');
+}
+// Comme P.trunc, mais garde les retours à la ligne (une ligne par chapitre).
+function coupe(t, n) { t = String(t || '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function drawNouveautes() {
+  const l = S.inbox.filter(x => x.status === 'new' && x.k && !planRemplace(x)).sort((a, b) => (a.recu || '') < (b.recu || '') ? 1 : -1);
+  const el = $('#nouveautes'); if (!el) return;
+  if (!l.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="nv"><h3>Nouveautés · ' + l.length + '</h3><p class="fine" style="margin:0 0 4px">Trouvées dans tes mails, ton cahier de prépa, tes sites et ton reMarkable. Rien n’entre dans Vanna sans ton accord.</p><ul>' +
+    l.slice(0, 8).map(x => '<li><div class="k">' + esc(KIND_NV[x.k] || 'Nouveauté') + (x.source ? ' · ' + esc(x.source) : '') + '</div>' +
+      '<div class="x">' + esc(coupe(nvTexte(x), x.k === 'plans' ? 700 : 400)) + '</div>' + nvActions(x) + '</li>').join('') + '</ul>' + (l.length > 8 ? '<p class="fine">… et ' + (l.length - 8) + ' autres.</p>' : '') + '</div>';
+}
+// Un plan importé est caduc si un plan plus récent de la même matière le remplace.
+function planRemplace(x) { return x.k === 'plans' && S.inbox.some(y => y !== x && y.k === 'plans' && y.remplace && (y.remplace === x.source || y.source === x.source) && (y.recu || '') > (x.recu || '')); }
+async function nvFait(id, st) { if (id) await write('inbox/' + id, 'update', { status: st || 'done', traiteLe: nowISO() }); }
+// Fait correspondre les chapitres lus ailleurs aux tiens (« Ondes EM » ≈ « Ondes électromagnétiques dans le vide »).
+function chapitresConnus(subject, titres) {
+  const cs = chapsOf(subject), connus = [], nouveaux = [];
+  (titres || []).forEach(t => { const m = cs.find(c => c.title === t) || cs.find(c => memeChapitre(c.title, t)); if (m) { if (connus.indexOf(m.title) < 0) connus.push(m.title); } else if (nouveaux.indexOf(t) < 0) nouveaux.push(t); });
+  return { connus, nouveaux };
+}
+// Chapitre déjà enregistré qui porte (presque) le même titre : même titre, ou mêmes mots-clés dans les deux sens.
+// Plus strict que chapitresConnus, pour ne pas fondre deux chapitres voisins (« CQ1 » et « CQ2 ») dans « Quantique ».
+function chapitreExact(subject, titre) {
+  const n = t => norm(t || '').trim(), k = motsCles(titre);
+  const reels = chapsOf(subject).filter(c => c.id || S.lessons.some(l => l.subject === subject && l.chapter === c.title));
+  return reels.find(c => n(c.title) === n(titre)) || reels.find(c => { const kc = motsCles(c.title); return kc.length && k.length && kc.every(x => k.indexOf(x) >= 0) && k.every(x => kc.indexOf(x) >= 0); }) || null;
+}
+// Plans de chapitres (cours déjà vus) : le plan entre dans « Cours », chaque partie vue devient une séance
+// en réserve, reprise en préparant les colles et les DS ; les parties « à venir » ne sont que dans le plan.
+// x.remplace = source d'un import précédent à remplacer (ses séances en réserve jamais reprises sont retirées).
+async function ajouterPlans(x) {
+  let nc = 0, ns = 0, na = 0; const t0 = Date.now(), cur = Object.assign({}, (S.cfgDoc || {}).current || {}); let curCh = false;
+  const subject0 = x.subject || ((x.chapitres || [])[0] || {}).subject || 'autre';
+  const sources = x.remplace ? [x.remplace, x.source] : [];
+  if (x.remplace) {
+    for (const l of S.lessons.filter(l => l.status === 'reserve' && l.subject === subject0 && sources.indexOf(l.source) >= 0)) { await write('lessons/' + l.id, 'delete'); }
+    S.lessons = S.lessons.filter(l => !(l.status === 'reserve' && l.subject === subject0 && sources.indexOf(l.source) >= 0));
+  }
+  const gardes = {};
+  for (const [i, c] of (x.chapitres || []).entries()) {
+    const subject = c.subject || subject0;
+    const m = chapitreExact(subject, c.chapitre), ch = m ? m.title : (c.chapitre || 'Sans titre');
+    const vues = (c.parties || []).filter(p => p), avenir = (c.aVenir || []).filter(p => p), plan = vues.concat(avenir);
+    const vus = partsVues(subject, ch), parts = vues.filter(p => !vus[p.trim()]);
+    for (const pt of parts) { await write('lessons/' + newId(), 'set', Object.assign(P.newReserve(subject, ch, pt, c.date || null), { createdAt: nowISO(), source: x.source || 'Drive' })); ns++; }
+    const old = S.chapters.find(k => k.subject === subject && k.title === ch), st = c.statut === 'fini' ? 'done' : 'active';
+    if (!old) { await write('chapters/' + newId(), 'set', { subject, title: ch, parts: plan, status: st, order: -100 + i, lien: c.lien || null, pdf: c.pdf || null, importe: x.source || null, createdAt: new Date(t0 + i).toISOString(), updatedAt: nowISO() }); nc++; }
+    else {
+      gardes[old.id] = 1;
+      const garde = x.remplace ? S.lessons.filter(l => l.subject === subject && l.chapter === ch && l.status !== 'reserve').map(l => l.part).filter(p => p && plan.indexOf(p) < 0) : (old.parts || []).filter(p => plan.indexOf(p) < 0);
+      await write('chapters/' + old.id, 'update', Object.assign({ parts: x.remplace ? plan.concat(garde) : (old.parts || []).concat(plan.filter(p => (old.parts || []).indexOf(p) < 0)), updatedAt: nowISO(), status: old.status === 'archive' ? st : old.status, order: -100 + i, importe: x.source || old.importe || null }, c.lien ? { lien: c.lien } : {}, c.pdf ? { pdf: c.pdf } : {}));
+    }
+    na += avenir.length;
+    if (c.statut === 'en cours' && cur[subject] !== ch) { cur[subject] = ch; curCh = true; }
+  }
+  if (x.remplace) for (const c of S.chapters.filter(c => c.subject === subject0 && !gardes[c.id] && c.status !== 'archive' && ((c.order || 0) < 0 && (c.lien || c.pdf) || sources.indexOf(c.importe) >= 0))) {
+    if (!S.lessons.some(l => l.subject === subject0 && l.chapter === c.title && l.status !== 'reserve')) await write('chapters/' + c.id, 'update', { status: 'archive', updatedAt: nowISO() });
+  }
+  if (curCh) await saveCfg({ current: cur });
+  return { nc, ns, na };
+}
+async function ajouterSeances(x) {
+  const m = chapitresConnus(x.subject, [x.chapitre]), ch = m.connus[0] || x.chapitre || 'Sans titre', d = x.date || S.D;
+  // Une partie importée « en réserve » qui revient en cours redevient une séance du jour.
+  const reveil = S.lessons.filter(l => l.status === 'reserve' && l.subject === x.subject && l.chapter === ch && (x.parties || []).map(p => (p || '').trim()).indexOf((l.part || '').trim()) >= 0);
+  for (const l of reveil) { const u = Object.assign(P.newLesson(x.subject, ch, l.part, d), { source: x.source || 'veille', updatedAt: nowISO() }); Object.assign(l, u); await write('lessons/' + l.id, 'update', u); }
+  const vus = partsVues(x.subject, ch), parts = (x.parties && x.parties.length ? x.parties : ['']).filter(p => !vus[(p || '').trim()] || !p);
+  for (const pt of parts) await write('lessons/' + newId(), 'set', Object.assign(P.newLesson(x.subject, ch, pt, d), { createdAt: nowISO(), source: x.source || 'veille' }));
+  const c = S.chapters.find(c => c.subject === x.subject && c.title === ch), neuves = parts.filter(p => p);
+  if (!c) await write('chapters/' + newId(), 'set', { subject: x.subject, title: ch, parts: neuves, status: 'active', order: 0, createdAt: nowISO(), updatedAt: nowISO() });
+  else { const add = neuves.filter(p => (c.parts || []).indexOf(p) < 0); if (add.length) await write('chapters/' + c.id, 'update', { parts: (c.parts || []).concat(add), updatedAt: nowISO() }); }
+  return parts.length + reveil.length;
+}
+
+/* ---------- sites suivis depuis le téléphone ---------- */
+const ATTENTES = {};
+window.__vannaRecu = (id, json) => { const f = ATTENTES[id]; delete ATTENTES[id]; let r = null; try { r = JSON.parse(json); } catch (e) { r = { ok: false, erreur: 'json' }; } if (f) f(r); };
+function telecharger(url, ranger) { return new Promise(res => { const id = newId(); ATTENTES[id] = res; window.VannaNatif.telecharger(id, url, !!ranger); setTimeout(() => { if (ATTENTES[id]) { delete ATTENTES[id]; res({ ok: false, erreur: 'delai' }); } }, 40000); }); }
+function pageRendue(url) { return new Promise(res => { const id = newId(); ATTENTES[id] = res; window.VannaNatif.pageRendue(id, url); setTimeout(() => { if (ATTENTES[id]) { delete ATTENTES[id]; res({ ok: false, erreur: 'delai' }); } }, 45000); }); }
+function texteHtml(h) { const d = new DOMParser().parseFromString(String(h || '').replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/td|\/a|\/section|\/article|\/ul|\/ol|\/table)\b[^>]*>/gi, m => m + '\n'), 'text/html'); d.querySelectorAll('script,style,noscript').forEach(x => x.remove()); return { t: (d.body ? d.body.innerText || d.body.textContent : '') || '', d }; }
+function lignesDe(t) { const v = {}, out = []; String(t || '').split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).forEach(x => { if (x.length >= 4 && x.length <= 300 && !v[x]) { v[x] = 1; out.push(x); } }); return out; }
+const MATIERE_CDP = [['physique', /physique/i], ['maths', /math/i], ['chimie', /chimie/i], ['anglais', /anglais/i], ['francais', /fran[cç]ais|philo/i], ['info', /informatique/i], ['tipe', /tipe/i]];
+function matiereDe(t) { for (const [k, r] of MATIERE_CDP) if (r.test(t || '')) return k; return 'autre'; }
+async function lireRss(site) {
+  const r = await telecharger(site.url, false); if (!r.ok) return r;
+  const x = new DOMParser().parseFromString(r.texte || '', 'text/xml');
+  const q = (it, n) => { const e = it.getElementsByTagName(n)[0]; return e ? (e.textContent || '').trim() : ''; };
+  // Le flux du cahier de prépa n'a pas de <category> : le répertoire (« Mathématiques/Progammes de colle ») est dans la description.
+  const rep = d => { const t = texteHtml(d).t.replace(/\s+/g, ' ').trim(), m = t.match(/\b(?:dans|in)\s+(\S.*)$/i); return (m ? m[1] : t).slice(0, 120); };
+  const items = [...x.getElementsByTagName('item')].map(it => { let u = q(it, 'link'); try { u = new URL(u, site.url).href; } catch (e) { } const desc = q(it, 'description'); return { t: q(it, 'title'), u, d: q(it, 'pubDate'), c: [...it.getElementsByTagName('category')].map(e => e.textContent).join(' / ') || rep(desc), desc }; });
+  if (!items.length) return { ok: false, erreur: 'flux vide' };
+  return { ok: true, rss: items, lignes: items.map(i => i.t + ' · ' + i.c), liens: items.map(i => ({ t: i.t, u: i.u })) };
+}
+// Semaine d'un programme d'après son titre : « PC Phys 2026-11-23 », « Colles du 23/11 ».
+function semaineDe(t) {
+  let m = (t || '').match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return P.weekStart(m[1] + '-' + m[2] + '-' + m[3]);
+  m = (t || '').match(/\b(\d{1,2})\/(\d{1,2})\b/); if (m) { const y = +S.D.slice(0, 4), pad = n => (n < 10 ? '0' : '') + n; let d = y + '-' + pad(+m[2]) + '-' + pad(+m[1]); if (P.diffDays(S.D, d) < -120) d = (y + 1) + d.slice(4); else if (P.diffDays(S.D, d) > 240) d = (y - 1) + d.slice(4); return P.weekStart(d); }
+  return null;
+}
+async function traiterRss(site, nouveaux) {
+  let n = 0;
+  const docs = [], polys = [];
+  for (const it of nouveaux) {
+    const progr = /prog?r?ammes?\s+de\s+colles?/i.test(it.c) && /\.pdf|download\?id=/i.test(it.u);
+    const page = it.t.match(/^Colles du (\d{1,2}\/\d{1,2}) en (.+?)(?:\s*\(.*\))?$/i);
+    if (page) {   // programme de colle publié en page (« Colles du 16/11 en Mathématiques ») : on lit la page
+      const q = await telecharger(it.u, false), subject = matiereDe(page[2]), sem = semaineDe(page[1]);
+      let g = null; if (q.ok && q.texte) { try { g = devineProgramme(texteHtml(q.texte).t, it.t); } catch (e) { g = null; } }
+      const m = chapitresConnus(subject, g ? g.chapters.concat(g.trouves) : []);
+      if (m.connus.length + m.nouveaux.length) { await write('inbox/' + newId(), 'set', { k: 'prog', status: 'new', recu: nowISO(), source: site.nom, subject, semaine: sem, cible: sem ? 'colle:' + sem : null, titre: it.t, chapitres: m.connus.concat(m.nouveaux), lien: it.u }); n++; }
+      else docs.push(it.t);
+      continue;
+    }
+    if (estPolyMaths(it)) { polys.push(it); continue; }
+    if (!progr) { docs.push(it.t + (it.c ? ' · ' + it.c : '')); continue; }
+    const subject = matiereDe(it.c), sem = semaineDe(it.t) || semaineDe(it.d);
+    const q = await telecharger(it.u, true);
+    if (!q.ok || !q.b64) {
+      await write('inbox/' + newId(), 'set', { k: 'doc', status: 'new', recu: nowISO(), source: site.nom, title: it.t + ' — ' + (q.ok ? 'connecte Vanna au cahier de prépa (Réglages) pour le lire' : 'illisible'), lien: it.u }); n++; continue;
+    }
+    let g = null; try { g = devineProgramme(await textePdf(q.b64), it.t); } catch (e) { g = null; }
+    const m = chapitresConnus(subject, g ? g.chapters.concat(g.trouves) : []);
+    await write('inbox/' + newId(), 'set', { k: 'prog', status: 'new', recu: nowISO(), source: site.nom, subject, semaine: sem, cible: sem ? 'colle:' + sem : null, titre: it.t.replace(/\s*\(pdf\)\s*$/i, ''), chapitres: m.connus.concat(m.nouveaux), pdf: q.pdfId, pdfNom: it.t });
+    n++;
+  }
+  if (polys.length) { const r = await plansPolys(site, polys, false); n += r.n; if (!r.n) polys.forEach(it => docs.push(it.t + ' (poly de maths : connecte Vanna au cahier de prépa pour lire son plan)')); }
+  if (docs.length) { await write('inbox/' + newId(), 'set', { k: 'site', status: 'new', recu: nowISO(), source: site.nom, lien: site.connexion || null, nouveau: docs.slice(0, 15) }); n++; }
+  return n;
+}
+async function lireSite(site) {
+  if (site.mode === 'rss') return lireRss(site);
+  if (site.mode === 'rendu') { const r = await pageRendue(site.url); if (!r.ok) return r; return { ok: true, lignes: lignesDe(r.texte), liens: (r.liens || []).map(l => ({ t: l[0], u: l[1] })) }; }
+  const r = await telecharger(site.url, false); if (!r.ok) return r;
+  const base = r.url || site.url, h = texteHtml(r.texte), liens = [...h.d.querySelectorAll('a[href]')].map(a => { let u = a.getAttribute('href'); try { u = new URL(u, base).href; } catch (e) { } return { t: (a.textContent || '').trim().slice(0, 120), u }; });
+  let lignes = lignesDe(h.t);
+  // Un niveau plus loin : les pages du même site qui parlent de colles, de programme ou de PC.
+  const hote = (() => { try { return new URL(base).host; } catch (e) { return ''; } })();
+  const sous = liens.filter(l => { try { const u = new URL(l.u); return u.host === hote && !/\.pdf($|\?)/i.test(u.pathname) && /colle|programme|pc|cours|avancement|kh[oô]lle/i.test(l.t + ' ' + u.pathname); } catch (e) { return false; } }).slice(0, 6);
+  for (const l of sous) { const q = await telecharger(l.u, false); if (q.ok && q.texte) { const hh = texteHtml(q.texte); lignes = lignes.concat(lignesDe(hh.t).map(x => x)); [...hh.d.querySelectorAll('a[href]')].forEach(a => { let u = a.getAttribute('href'); try { u = new URL(u, q.url || l.u).href; } catch (e) { } liens.push({ t: (a.textContent || '').trim().slice(0, 120), u }); }); } }
+  return { ok: true, lignes, liens };
+}
+async function veilleSites(force) {
+  if (!APP || !window.VannaNatif.telecharger || S.veilleEnCours) return;
+  const sites = (S.cfg.veille || []).filter(x => x && x.url && x.actif !== false);
+  if (!sites.length) return;
+  let derniere = ''; try { derniere = localStorage.getItem('vanna.veille') || ''; } catch (e) { }
+  if (!force && derniere && Date.now() - new Date(derniere).getTime() < 3 * 3600e3) return;
+  S.veilleEnCours = true;
+  let n = 0;
+  for (const site of sites) {
+    try {
+      const avant = (await S.db.doc('veille/' + site.id).get()).data() || null;
+      const r = await lireSite(site);
+      if (!r.ok) { await write('veille/' + site.id, 'set', Object.assign({}, avant || {}, { erreur: r.erreur || 'illisible', le: nowISO() })); continue; }
+      const vuesL = {}, vuesU = {}; ((avant && avant.lignes) || []).forEach(x => { vuesL[x] = 1; }); ((avant && avant.liens) || []).forEach(x => { vuesU[x] = 1; });
+      const lignes = r.lignes.slice(0, 1500), liens = r.liens.map(l => l.u).filter(u => /^https?:/.test(u)).slice(0, 800);
+      await write('veille/' + site.id, 'set', { lignes, liens, le: nowISO(), erreur: null });
+      if (!avant || !avant.lignes) continue;  // premier passage : on retient l'état du site, sans rien signaler
+      if (r.rss) {
+        let fait = ''; try { fait = localStorage.getItem('vanna.polysMaths') || ''; } catch (e) { }
+        const deja = r.rss.filter(i => vuesU[i.u] && estPolyMaths(i));
+        if (!fait && S.inbox.some(y => y.k === 'plans' && /polys de maths/i.test(y.source || ''))) { fait = 'deja'; try { localStorage.setItem('vanna.polysMaths', nowISO()); } catch (e) { } }
+        if (!fait && deja.length) { const q = await plansPolys(site, deja, true); if (q.n && !q.rates) { try { localStorage.setItem('vanna.polysMaths', nowISO()); } catch (e) { } } n += q.n; }
+        n += await traiterRss(site, r.rss.filter(i => !vuesU[i.u])); continue;
+      }
+      const nouv = lignes.filter(x => !vuesL[x]), pdfs = r.liens.filter(l => !vuesU[l.u] && /\.pdf($|\?)|download\?id=/i.test(l.u));
+      if (nouv.length) { await write('inbox/' + newId(), 'set', { k: 'site', status: 'new', recu: nowISO(), source: site.nom, lien: site.url, nouveau: nouv.slice(0, 15) }); n++; }
+      for (const l of pdfs.slice(0, 4)) {
+        const q = await telecharger(l.u, true);
+        if (!q.ok || !q.b64) { await write('inbox/' + newId(), 'set', { k: 'doc', status: 'new', recu: nowISO(), source: site.nom, title: l.t || 'Nouveau PDF', lien: l.u }); n++; continue; }
+        let g = null; try { g = devineProgramme(await textePdf(q.b64), l.t || site.nom); } catch (e) { g = null; }
+        if (g && /programme|colle|kh[oô]lle/i.test((l.t || '') + ' ' + l.u) || (g && g.chapters.length + g.trouves.length > 0 && /programme|colle/i.test(l.t || ''))) {
+          await write('inbox/' + newId(), 'set', { k: 'prog', status: 'new', recu: nowISO(), source: site.nom, subject: site.matiere || g.subject, cible: g.cible, semaine: g.cible && g.cible.indexOf('colle:') === 0 ? P.weekStart(g.cible.slice(6)) : null, titre: l.t || 'Programme', chapitres: g.chapters.concat(g.trouves), pdf: q.pdfId, pdfNom: l.t || 'programme.pdf' });
+        } else await write('inbox/' + newId(), 'set', { k: 'doc', status: 'new', recu: nowISO(), source: site.nom, title: l.t || 'Nouveau PDF', lien: l.u, pdf: q.pdfId });
+        n++;
+      }
+    } catch (e) { /* un site en panne ne bloque pas les autres */ }
+  }
+  try { localStorage.setItem('vanna.veille', nowISO()); } catch (e) { }
+  S.veilleEnCours = false;
+  if (force) toast(n ? n + (n > 1 ? ' nouveautés trouvées.' : ' nouveauté trouvée.') : 'Rien de nouveau sur tes sites.');
+}
+
+/* ---------- lecture des PDF (pdf.js, hors ligne) ---------- */
+let pdfjsPret = null;
+function chargerPdfJs() {
+  if (pdfjsPret) return pdfjsPret;
+  const script = src => new Promise((res, rej) => { const x = document.createElement('script'); x.src = src; x.onload = res; x.onerror = () => rej(new Error('pdfjs')); document.head.appendChild(x); });
+  // Le « worker » chargé dans la page même : pdf.js l'utilise sans fil séparé (plus sûr dans l'appli).
+  pdfjsPret = script('pdfjs/pdf.worker.min.js').then(() => script('pdfjs/pdf.min.js')).then(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js'; return window.pdfjsLib; });
+  pdfjsPret.catch(() => { pdfjsPret = null; });
+  return pdfjsPret;
+}
+// Plan d'un poly tapé (PDF du prof) : les signets du PDF s'il y en a, sinon les titres en gros caractères.
+// Rend { titre, parties: [titres de premier niveau] } ou null. titre : la plus grosse ligne de la première page.
+const LIGATURES = { '\u001b': 'ff', '\u001c': 'fi', '\u001d': 'fl', '\u001e': 'ffi', '\u001f': 'ffl', 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl' };
+function propreTitre(t) {
+  return String(t || '').replace(/^\s*(chapitre|chap\.?)\s*[0-9IVX]+\s*[:.\-–—]?\s*/i, '').replace(/^\s*\d+\s*[.\-–:]?\s+(?=\D)/, '').replace(/\s*[-–:,(]?\s*partie\s*\d+.*$/i, '').replace(/\s+/g, ' ').trim();
+}
+async function planPdf(b64) {
+  const lib = await chargerPdfJs();
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const doc = await lib.getDocument({ data: u, isEvalSupported: false, disableFontFace: true }).promise;
+  const net = t => String(t || '').replace(/[\u001b-\u001fﬀ-ﬄ]/g, c => LIGATURES[c]).replace(/\s+/g, ' ').trim();
+  const lignes = [], tailles = {}, nbPages = Math.min(doc.numPages, 40);
+  for (let p = 1; p <= nbPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent(), par = {};
+    tc.items.forEach(it => {
+      if (!it.str || !it.str.trim()) return;
+      const h = Math.round(Math.abs(it.transform[3]) * 2) / 2, y = Math.round(it.transform[5]);
+      tailles[h] = (tailles[h] || 0) + it.str.length;
+      (par[y + ':' + h] = par[y + ':' + h] || { p, y, h, its: [] }).its.push(it);
+    });
+    Object.values(par).sort((a, b) => b.y - a.y).forEach(l => {
+      l.its.sort((a, b) => a.transform[4] - b.transform[4]);
+      let t = '', fin = null;
+      l.its.forEach(it => { const x = it.transform[4]; if (fin !== null && x > fin + 0.12 * l.h && !/\s$/.test(t)) t += ' '; t += it.str; fin = x + (it.width || 0); });
+      l.t = net(t); if (l.t) lignes.push(l);
+    });
+  }
+  const p1 = lignes.filter(l => l.p === 1 && /[A-Za-zÀ-ÿ]{3}/.test(l.t)), hmax = Math.max(0, ...p1.map(l => l.h));
+  const titre = propreTitre(p1.filter(l => l.h === hmax).map(l => l.t).join(' ')) || null;
+  const cle = t => norm(String(t).replace(/^\s*[0-9IVX]+(\.\d+)*\s*[.\-–)]?\s*/, ''));
+  const uniques = arr => { const v = {}; return arr.filter(t => { const k = cle(t); if (!k || v[k]) return false; v[k] = 1; return true; }); };
+  try {
+    let o = await doc.getOutline();
+    if (o && o.length === 1 && o[0].items && o[0].items.length >= 2) o = o[0].items;
+    if (o && o.length >= 2) return { titre, parties: uniques(o.map(x => net(x.title)).filter(Boolean)).slice(0, 20) };
+  } catch (e) { }
+  const corps = +Object.keys(tailles).sort((a, b) => tailles[b] - tailles[a])[0] || 10;
+  const gros = lignes.filter(l => l.h >= corps * 1.15 && l.t.length >= 3 && l.t.length <= 90 && /[A-Za-zÀ-ÿ]{3}/.test(l.t));
+  if (!gros.length) return null;
+  const parTaille = {}; gros.forEach(l => { (parTaille[l.h] = parTaille[l.h] || []).push(l); });
+  const niveaux = Object.keys(parTaille).map(Number).sort((a, b) => b - a);
+  // Parties : la plus grande taille (sous le titre) qui revient au moins deux fois.
+  let i = 0;
+  if (niveaux[0] === hmax && parTaille[niveaux[0]].length <= 2 && niveaux.length > 1) i = 1;
+  while (i < niveaux.length && parTaille[niveaux[i]].length < 2) i++;
+  if (i >= niveaux.length) return null;
+  let cand = parTaille[niveaux[i]].map(l => l.t);
+  const num = cand.filter(t => /^\s*[0-9IVX]+\.?\s+\S/.test(t)); if (num.length >= 2) cand = num;
+  const parties = uniques(cand.map(t => t.replace(/^(\d+)\s+(?=\D)/, '$1. ')));
+  return parties.length >= 2 ? { titre, parties: parties.slice(0, 20) } : null;
+}
+// Poly de cours de maths dans le flux : « 7 Cours variable aleatoire », « 2.Integration_2026 » (dossier Mathématiques/Cours 26 27).
+function estPolyMaths(it) {
+  return /math/i.test(it.c) && /\bcours\b/i.test(it.c) && !/visio/i.test(it.c) && /^\s*\d+\s*[.\s]/.test(it.t) && !/(^\s*\d+\s*rev|annexe|synth|\bex\b|\.ex|exo|corrig|td\b)/i.test(it.t) && /\.pdf|download\?id=|pdf\s*\)?$/i.test(it.u + ' ' + it.t);
+}
+function titrePoly(t) {
+  return propreTitre(String(t || '').replace(/\(?pdf\)?\s*$/i, '').replace(/^\s*\d+\s*[.\s]\s*/, '').replace(/\bcours\b/i, '').replace(/_?20\d\d\b/g, '').replace(/_/g, ' ')).replace(/^./, c => c.toUpperCase());
+}
+// Lit des polys de maths et rend un élément « plans ». tous = au rattrapage : les chapitres déjà passés sont « vus ».
+async function plansPolys(site, polys, rattrapage) {
+  const groupes = {};
+  polys.forEach(it => { const n = +(it.t.match(/^\s*(\d+)/) || [0, 0])[1]; (groupes[n] = groupes[n] || []).push(it); });
+  const nums = Object.keys(groupes).map(Number).sort((a, b) => a - b), dernier = nums[nums.length - 1], chapitres = [];
+  let rates = 0;
+  for (const n of nums) {
+    const parts = [], pdfs = []; let titre = '';
+    for (const it of groupes[n]) {
+      const q = await telecharger(it.u, true);
+      if (!q.ok || !q.b64) { rates++; continue; }
+      let pl = null; try { pl = await planPdf(q.b64); } catch (e) { pl = null; }
+      if (pl) pl.parties.forEach(x => { const k = norm(x.replace(/^\s*[0-9IVX]+(\.\d+)*\s*[.\-–)]?\s*/, '')); if (!parts.some(y => norm(y.replace(/^\s*[0-9IVX]+(\.\d+)*\s*[.\-–)]?\s*/, '')) === k)) parts.push(x); });
+      if (q.pdfId) pdfs.push(q.pdfId);
+      if (!titre) titre = pl && pl.titre && pl.titre.length >= 4 && pl.titre.length <= 80 ? pl.titre : titrePoly(it.t);
+    }
+    if (!titre) continue;
+    const enCours = !rattrapage || n === dernier;
+    chapitres.push({ subject: 'maths', chapitre: titre, parties: enCours ? [] : parts, aVenir: enCours ? parts : [], statut: enCours ? 'en cours' : 'fini', pdf: pdfs[0] || null });
+  }
+  if (!chapitres.length) return { n: 0, rates };
+  await write('inbox/' + newId(), 'set', Object.assign({ k: 'plans', status: 'new', recu: nowISO(), subject: 'maths', source: 'Cahier de prépa · polys de maths',
+    titre: rattrapage ? 'Plans des polys de maths (remplacent ceux tirés de tes notes)' : 'Nouveau poly de maths', chapitres, pdf: (chapitres[0] || {}).pdf || null },
+    rattrapage ? { remplace: 'Drive · Vanna/Maths' } : {}));
+  return { n: 1, rates };
+}
+async function textePdf(b64) {
+  const lib = await chargerPdfJs();
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const doc = await lib.getDocument({ data: u, isEvalSupported: false, disableFontFace: true }).promise;
+  let t = '';
+  for (let p = 1; p <= Math.min(doc.numPages, 12); p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    tc.items.forEach(it => { t += (it.str || '') + (it.hasEOL ? '\n' : ' '); });
+    t += '\n';
+  }
+  return t;
+}
+function devineProgramme(t, nom) {
+  const n = norm(t + ' ' + nom);
+  const motifs = { maths: /\b(maths?|mathematiques|lucas|algebre|probabilit\w*|integra\w*|matric\w*|polynom\w*|series?|endomorph\w*)\b/g,
+    physique: /\b(physique|schneider|ondes?|electromagnet\w*|thermodynamique|mecanique|optique|diffusion|maxwell|induction)\b/g,
+    chimie: /\b(chimie|joubert|sert|orbitales?|cinetique|thermochimie|oxydo\w*|cristallo\w*|complexes?|organique)\b/g,
+    anglais: /\b(anglais|english)\b/g, francais: /\b(francais|philo\w*)\b/g, info: /\b(informatique|python|sql|algorithm\w*)\b/g };
+  let sujet = 'autre', meilleur = 0;
+  Object.keys(motifs).forEach(k => { const m = n.match(motifs[k]); if (m && m.length > meilleur) { meilleur = m.length; sujet = k; } });
+  const ds = /\b(ds|devoir surveille)\b/.test(n) && !/\b(colle|kholle|khôlle)\b/.test(n);
+  const low = t.toLowerCase();
+  let date = null, m = low.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/) || null;
+  if (m || /\b\d{1,2}(?:er)?\s+(janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)/.test(low)) date = devineDate(low.replace(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)\b/g, ''));
+  const motsPdf = motsCles(t), lignes = t.split('\n').map(x => x.replace(/\s+/g, ' ').trim()), mes = chapsOf(sujet);
+  // Un chapitre codé (« EM2 · Électrostatique ») est au programme si son code ouvre une ligne (« Chapitre EM2 : … », « EM2 … ») ;
+  // pas n'importe où, car « T1 » ou « T2 » peuvent être des températures. Sans code : tous ses mots-clés sont dans le PDF.
+  const enTete = code => lignes.some(x => codeChap(x) === code);
+  const connus = mes.filter(c => { const k = codeChap(c.title); return k ? enTete(k) : couvre(c.title, motsPdf); }).map(c => c.title);
+  const titres = [];
+  lignes.forEach(x => {
+    if (x.length < 6 || x.length > 70 || titres.length >= 10) return;
+    if (!(/^(chapitre|chap\.|partie|th[èe]me)\b/i.test(x) || /^([IVX]{1,4}|\d{1,2}|[A-Z]{1,3}\d{1,2})\s*[.)\-–:]\s*\S/.test(x))) return;
+    const code = codeChap(x);
+    let ti = x.replace(/^(chapitre|chap\.)\s*[\dIVX]*\s*[:.\-–]?\s*/i, '').replace(/^([IVX]{1,4}|\d{1,2}|[A-Z]{1,3}\d{1,2})\s*[.)\-–:]\s*/, '').trim();
+    if (ti.length < 4) return;
+    // Un titre qui correspond à un chapitre que tu as déjà (même code, ou mêmes mots-clés) le coche au lieu d'en créer un autre.
+    const deja = mes.find(c => memeChapitre(c.title, code ? code + ' · ' + ti : ti));
+    if (deja) { if (connus.indexOf(deja.title) < 0) connus.push(deja.title); return; }
+    if (code) ti = code + ' · ' + ti;   // nouveau chapitre nommé comme les tiens : « EM3 · Magnétostatique »
+    if (titres.map(norm).indexOf(norm(ti)) < 0) titres.push(ti);
+  });
+  let cible = null;
+  const cs = ciblesProg(sujet);
+  if (ds) { const c = cs.find(c => c[0].indexOf('item:') === 0); if (c) cible = c[0]; }
+  if (!cible && date) cible = 'colle:' + (cs.find(c => c[0].indexOf('colle:') === 0 && P.weekStart(c[0].slice(6)) === P.weekStart(date)) || ['colle:' + date])[0].slice(6);
+  if (!cible) { const c = cs.find(c => c[0].indexOf('colle:') === 0 && c[0].slice(6) >= S.D && !/^Colles de cette semaine/.test(c[1])) || cs[0]; cible = c[0]; }
+  return { subject: sujet, cible, chapters: connus, trouves: titres };
+}
+async function lirePdf(pdf, cible) {
+  toast('Lecture du PDF…');
+  let g = { subject: (cible && cible.subject) || 'physique', cible: cible && cible.cible, chapters: [], trouves: [] }, note = '';
+  try {
+    const b64 = window.VannaNatif.pdfBase64(pdf.id);
+    const t = await textePdf(b64);
+    if (t.replace(/\s/g, '').length < 30) note = 'Ce PDF ne contient pas de texte (scan ?) : coche les chapitres toi-même.';
+    else { const d = devineProgramme(t, pdf.nom); g = cible ? Object.assign(d, { subject: cible.subject || d.subject, cible: cible.cible || d.cible }) : d; note = 'Lu dans « ' + pdf.nom + ' » : vérifie la matière, la colle et les chapitres.'; }
+  } catch (e) { note = 'PDF illisible ici : coche les chapitres toi-même.'; }
+  // Les chapitres lus dans le PDF sont au programme : ils arrivent cochés, tu décoches ce qui ne va pas.
+  progSheet({ subject: g.subject, cible: g.cible, pdf, chapters: g.chapters.concat(g.trouves), trouves: g.trouves, note });
+}
+function errSheet(e, subject) {
+  const x = e || { subject: subject || 'physique' };
+  openSheet('<h3>' + (e ? 'Erreur à refaire' : 'Noter une erreur') + '</h3><form id="errForm" data-id="' + esc(e ? e.id : '') + '">' +
+    '<div class="two"><label class="field"><span>Matière</span>' + subjSelect('subject', x.subject) + '</label><label class="field"><span>Type d’erreur</span><select name="type">' + opt([['', '—']].concat(Object.keys(P.ERR_TYPES).map(k => [k, P.ERR_TYPES[k]])), x.type || '') + '</select></label></div>' +
+    '<div class="two"><label class="field"><span>Où (TD 5, DS 3, colle…)</span><input type="text" name="source" value="' + esc(x.source || '') + '"></label><label class="field"><span>Exercice ou question</span><input type="text" name="exo" value="' + esc(x.exo || '') + '"></label></div>' +
+    '<label class="field"><span>Chapitre</span><input type="text" name="chapter" value="' + esc(x.chapter || (S.cfg.current || {})[x.subject] || '') + '"></label>' +
+    '<label class="field"><span>Ce qu’il fallait faire</span><textarea class="f" name="fix" placeholder="En une phrase : l’idée ou la méthode qui t’a manqué">' + esc(x.fix || '') + '</textarea></label>' +
+    (e ? '<p class="fine">Réussi ' + (e.stage || 0) + ' fois sur 3. Prochaine reprise : ' + esc(e.nextDue ? dLabel(e.nextDue) : '—') + '.</p>' : '<p class="fine">À refaire sans aide dans 2 jours, puis 7 et 21 jours après chaque réussite.</p>') +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (e ? '<button class="btn" type="button" data-act="errOk">Refait, réussi</button><button class="btn" type="button" data-act="errKo">Refait, raté</button><button class="btn ghost" type="button" data-act="errDel">Supprimer</button>' : '<button class="btn ghost" type="button" data-act="close">Annuler</button>') + '</div></form>');
+}
+async function bilanSheet() {
+  const D0 = P.addDays(S.D, -6), plans = [];
+  try { const q = await S.db.collection('plans').get(); q.docs.forEach(d => { const x = d.data(); if (x && x.date >= D0 && x.date <= S.D) plans.push(x); }); } catch (e) { /* bilan sans les plans */ }
+  let pre = 0, fait = 0, nb = 0, nf = 0; const parS = {}, ress = { court: 0, prevu: 0, long: 0 };
+  plans.forEach(p => (p.blocks || []).filter(b => b.kind !== 'pause').forEach(b => { nb++; pre += b.minutes; if (b.done) { nf++; fait += b.minutes; parS[b.subject || 'autre'] = (parS[b.subject || 'autre'] || 0) + b.minutes; if (b.ressenti) ress[b.ressenti]++; } }));
+  const rv = { ok: 0, fragile: 0, rate: 0 };
+  S.lessons.forEach(l => (l.history || []).forEach(h => { if (h.d >= D0 && rv[h.r] != null) rv[h.r]++; }));
+  const eAj = S.errors.filter(e => e.createdOn >= D0).length; let eOk = 0, eKo = 0;
+  S.errors.forEach(e => (e.history || []).forEach(h => { if (h.d >= D0) { if (h.ok) eOk++; else eKo++; } }));
+  const fin = P.addDays(S.D, 7), proch = S.items.filter(i => (!i.status || i.status === 'open') && i.date > S.D && i.date <= fin && ['ds', 'dm', 'interro', 'todo', 'admin'].indexOf(i.type) >= 0).sort((a, b) => a.date < b.date ? -1 : 1);
+  const cs = S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) > S.D && e.start.slice(0, 10) <= fin);
+  const old = (await S.db.doc('bilans/' + S.D).get()).data() || {};
+  const fill = Math.round(100 * (S.cfg.fill || 0.8));
+  openSheet('<h3>Bilan de la semaine</h3><p class="fine" style="margin-top:0">Du ' + esc(dLabel(D0)) + ' au ' + esc(dLabel(S.D)) + '.</p>' +
+    '<div class="stats"><div><b>' + nf + '/' + nb + '</b>créneaux faits</div><div><b>' + P.fmtDur(fait) + '</b>sur ' + P.fmtDur(pre) + ' prévus</div>' +
+    '<div><b>' + (rv.ok + rv.fragile + rv.rate) + '</b>révisions : ' + rv.ok + ' solides, ' + rv.fragile + ' fragiles, ' + rv.rate + ' ratées</div><div><b>' + eAj + '</b>erreurs notées · ' + eOk + ' reprises réussies, ' + eKo + ' ratées</div></div>' +
+    (Object.keys(parS).length ? '<p class="fine">Par matière : ' + Object.keys(parS).map(k => esc(subj(k).label) + ' ' + P.fmtDur(parS[k])).join(' · ') + '.</p>' : '') +
+    '<p class="fine">Durées : ' + ress.court + ' plus courtes, ' + ress.prevu + ' comme prévu, ' + ress.long + ' plus longues que prévu.</p>' +
+    '<p class="fine">La semaine prochaine : ' + (proch.length || cs.length ? proch.map(i => esc((TYPES[i.type] || '') + ' ' + i.title + ' (' + P.fmtDay(i.date) + ')')).concat(cs.map(e => esc(e.title.split(/\s[–—-]\s/)[0] + ' (' + P.fmtDay(e.start.slice(0, 10)) + ')'))).join(' · ') : 'rien de daté.') + '</p>' +
+    '<form id="bilanForm"><label class="field"><span>Qu’est-ce qui a marché ?</span><textarea class="f" name="bien">' + esc(old.bien || '') + '</textarea></label>' +
+    '<label class="field"><span>Qu’est-ce qui a coincé ?</span><textarea class="f" name="coince">' + esc(old.coince || '') + '</textarea></label>' +
+    '<label class="field"><span>Une chose que tu changes cette semaine</span><textarea class="f" name="change">' + esc(old.change || '') + '</textarea></label>' +
+    '<p class="fine">Marge laissée libre dans tes soirées : ' + (100 - fill) + ' %.</p><div class="actions" style="margin-top:0"><button class="btn small" type="button" data-act="marge" data-v="-5">Plus de marge</button><button class="btn small" type="button" data-act="marge" data-v="5">Moins de marge</button></div>' +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer le bilan</button><button class="btn ghost" type="button" data-act="close">Fermer</button></div></form>');
+  S.bilanStats = { nb, nf, pre, fait, rv, eAj, eOk, eKo, ress };
+}
+function hoursSheet() {
+  const o = (S.cfg.dayOverrides || {})[S.D], info = P.dayInfo(S.D, P.withDefaults(Object.assign({}, S.cfgDoc || {}, { dayOverrides: {} })));
+  const wins = o ? o.windows : info.windows.map(w => [P.fmtHM(w[0]), P.fmtHM(w[1])]);
+  openSheet('<h3>Mes horaires aujourd’hui</h3><p class="fine" style="margin-top:0">Seulement pour ' + esc(dLabel(S.D)) + '. Laisse vide pour une journée sans travail.</p><div class="wk" id="hoursRow">' + winInputs('x', wins, 'Créneau') + '</div>' +
+    '<div class="actions"><button class="btn primary" data-act="hoursSave">Enregistrer et recalculer</button>' + (o ? '<button class="btn" data-act="hoursReset">Revenir aux horaires habituels</button>' : '') + '<button class="btn ghost" data-act="close">Annuler</button></div>');
+}
+
+/* ---------- actions sur le plan ---------- */
+async function savePlan(plan, extra) {
+  const doc = Object.assign({}, plan, { source: plan.source === 'local' ? 'app' : plan.source, updatedAt: nowISO() }, extra || {});
+  S.plan = doc; S.local = null;
+  await write('plans/' + doc.date, 'set', doc);
+  render();
+  return doc;
+}
+async function patchPlan(blocks) {
+  const plan = currentPlan(); if (!plan) return;
+  if (S.plan) { S.plan = Object.assign({}, S.plan, { blocks }); render(); await write('plans/' + S.plan.date, 'update', { blocks, updatedAt: nowISO() }); }
+  else await savePlan(Object.assign({}, plan, { blocks }), { calSynced: false });
+}
+async function reviewL(L, result) { const u = P.reviewLesson(L, result, S.D, S.cfg); Object.assign(L, u); render(); await write('lessons/' + L.id, 'update', u); }
+async function toggleBlock(id) {
+  const plan = currentPlan(); if (!plan) return;
+  const b = plan.blocks.find(x => x.id === id); if (!b) return;
+  if (b.done) { await setDone([id], false, {}); return; }
+  doneSheet(b);
+}
+// Avant de cocher : comment ça s'est passé (révisions, erreurs) et le temps que ça a pris. Un seul toucher suffit.
+function doneSheet(b) {
+  const sel = S.doneSel = { id: b.id, results: {} };
+  let h = '<h3>✓ ' + esc(b.title) + '</h3>';
+  if ((b.kind === 'sr' || b.kind === 'j0' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro') && (b.lessons || []).length) {
+    h += '<p class="fine" style="margin:0 0 8px">Chaque séance :</p><ul class="dl">' + b.lessons.map(l => { sel.results[l.id] = 'ok';
+      return '<li><span>' + sw(l.subject) + ' ' + esc(l.label) + '</span><span class="seg" data-grp="' + esc(l.id) + '"><button data-act="res" data-v="rate">Raté</button><button data-act="res" data-v="fragile">Fragile</button><button data-act="res" data-v="ok" aria-pressed="true">Solide</button></span></li>'; }).join('') + '</ul>';
+  }
+  if (b.kind === 'err' && (b.errors || []).length) {
+    h += '<p class="fine" style="margin:0 0 8px">Refait sans aide ?</p><ul class="dl">' + b.errors.map(e => { sel.results[e.id] = 'ok';
+      return '<li><span>' + sw(e.subject) + ' ' + esc(e.label) + '</span><span class="seg" data-grp="' + esc(e.id) + '"><button data-act="res" data-v="rate">Raté</button><button data-act="res" data-v="ok" aria-pressed="true">Réussi</button></span></li>'; }).join('') + '</ul>';
+  }
+  h += '<p style="margin:6px 0 8px">Ça t’a pris…</p><div class="actions" style="margin:0"><button class="btn" data-act="ress" data-v="court">Moins que prévu</button><button class="btn primary" data-act="ress" data-v="prevu">Comme prévu</button><button class="btn" data-act="ress" data-v="long">Plus que prévu</button></div>';
+  if (b.kind === 'td' || b.kind === 'ds' || b.kind === 'colle') h += '<div class="actions"><button class="btn small" data-act="errNew" data-s="' + esc(b.subject || '') + '">+ Noter une erreur de cette séance</button></div>';
+  h += '<div class="actions"><button class="btn ghost" data-act="close">Annuler</button></div>';
+  openSheet(h);
+}
+// Coche (ou décoche) des créneaux avec leurs effets : révisions espacées, avancement des DM et des tâches.
+// fromCal : la coche vient de l'agenda (appli Android, ✓ mis à la main) ; sinon on met le ✓ dans l'agenda.
+async function setDone(ids, done, opt) {
+  opt = opt || {};
+  if (!done) opt.results = null;
+  const plan = currentPlan(); if (!plan) return;
+  const blocks = plan.blocks.map(b => Object.assign({}, b));
+  const changed = blocks.filter(b => ids.indexOf(b.id) >= 0 && b.kind !== 'pause' && !!b.done !== done);
+  if (!changed.length) return;
+  changed.forEach(b => { b.done = done; b.doneAt = done ? nowISO() : null; if (opt.fromCal) b.doneVia = 'agenda'; if (done && opt.ressenti) b.ressenti = opt.ressenti; if (!done) delete b.ressenti; });
+  await patchPlan(blocks);
+  for (const b of changed) {
+    const fx = P.doneEffects(b, done, S.lessons, S.items, S.D, S.cfg, { results: opt.results, ressenti: opt.ressenti, errors: S.errors });
+    for (const x of fx.errors) { const E = S.errors.find(e => e.id === x.id); if (E) Object.assign(E, x.upd); await write('errors/' + x.id, 'update', x.upd); }
+    for (const x of fx.lessons) { const L = S.lessons.find(l => l.id === x.id); if (L) Object.assign(L, x.upd); await write('lessons/' + x.id, 'update', x.upd); }
+    for (const x of fx.items) { const it = S.items.find(i => i.id === x.id); if (it) Object.assign(it, x.upd); await write('items/' + x.id, 'update', Object.assign({}, x.upd, { updatedAt: nowISO() })); }
+    if (!opt.fromCal) markCal(b);
+  }
+  render();
+  if (opt.fromCal) toast(changed.length === 1 ? 'Coché depuis ton téléphone : ' + P.shortTitle(changed[0], S.cfg) + '.' : changed.length + ' créneaux cochés depuis ton téléphone.');
+  else if (opt.toast && done) toast('Bien. ' + (blocks.filter(x => x.kind !== 'pause' && !x.done).length ? 'Prochain bloc juste en dessous.' : 'Tout est fait pour aujourd’hui.'));
+}
+// Met (ou enlève) le ✓ du créneau dans l'agenda, pour que le téléphone sache qu'il est fait.
+// full : réécrit aussi la description (séances notées dans le cours du jour).
+async function markCal(b, full) {
+  if (APP) return; // dans l'appli, l'agenda suit le plan tout seul
+  const plan = currentPlan(), cfg = S.cfg;
+  if (!S.mcp || !plan || cfg.calendar.enabled === false || !cfg.calendar.target) return;
+  const evId = (plan.cal || {})[b.id]; if (!evId) return;
+  const w = P.calendarEvents({ date: plan.date, blocks: [b] }, cfg)[0]; if (!w) return;
+  const args = { calendarId: cfg.calendar.target, eventId: evId, summary: w.summary };
+  if (full) args.description = w.description;
+  try { await S.mcp.callTool(CAL, 'update_event', args); } catch (e) { /* le prochain envoi à l'agenda remettra le créneau d'aplomb */ }
+}
+// Reprend les créneaux cochés ailleurs (titre d'agenda qui commence par ✓).
+let pullAt = 0;
+async function pullDone(force) {
+  if (APP) return;
+  const plan = S.plan, cfg = S.cfg;
+  if (!S.mcp || !plan || plan.date !== S.D || cfg.calendar.enabled === false || !cfg.calendar.target || S.ev === 'needs' || S.ev === 'reauth') return;
+  if (Date.now() - pullAt < (force ? 15000 : 180000)) return;
+  pullAt = Date.now();
+  let r;
+  try { r = await S.mcp.callTool(CAL, 'list_events', { calendarId: cfg.calendar.target, startTime: plan.date + 'T00:00:00', endTime: P.addDays(plan.date, 1) + 'T00:00:00', orderBy: 'startTime', pageSize: 100 }, { cache: false }); }
+  catch (e) { return; }
+  const cur = S.plan; if (!cur || cur.date !== plan.date) return;
+  const ids = ((((r && r.payload) || {}).events) || []).map(P.vannaMark).filter(m => m && m.done && m.date === cur.date).map(m => m.blockId)
+    .filter(id => { const b = cur.blocks.find(x => x.id === id); return b && !b.done && b.kind !== 'pause'; });
+  if (ids.length) await setDone(ids, true, { fromCal: true });
+}
+async function calOps(plan) {
+  const cfg = S.cfg, target = cfg.calendar.target;
+  if (!S.mcp || !target || cfg.calendar.enabled === false) return null;
+  const r = await S.mcp.callTool(CAL, 'list_events', { calendarId: target, startTime: plan.date + 'T00:00:00', endTime: P.addDays(plan.date, 1) + 'T00:00:00', orderBy: 'startTime', pageSize: 100 }, { cache: false });
+  const mine = (((r && r.payload) || {}).events || []).filter(e => (e.description || '').indexOf('[vanna] ' + plan.date) >= 0)
+    .sort((a, b) => P.parisLocal(a.start.dateTime) < P.parisLocal(b.start.dateTime) ? -1 : 1);
+  const want = P.calendarEvents(plan, cfg).sort((a, b) => a.startTime < b.startTime ? -1 : 1);
+  const ops = { update: [], create: [], del: mine.slice(want.length), keep: [] };
+  want.forEach((w, k) => {
+    const e = mine[k];
+    if (!e) ops.create.push(w);
+    else if (e.summary === w.summary && P.parisLocal(e.start.dateTime) === w.startTime.slice(0, 16) && P.parisLocal(e.end.dateTime) === w.endTime.slice(0, 16) && e.description === w.description) ops.keep.push([e, w]);
+    else ops.update.push([e, w]);
+  });
+  return ops;
+}
+async function applyOps(ops) {
+  const cfg = S.cfg, target = cfg.calendar.target, cal = {};
+  const rem = P.reminderArgs(cfg);
+  for (const [e, w] of ops.keep) cal[w.blockId] = e.id;
+  for (const [e, w] of ops.update) { await S.mcp.callTool(CAL, 'update_event', Object.assign({ calendarId: target, eventId: e.id, summary: w.summary, startTime: w.startTime, endTime: w.endTime, description: w.description, colorId: w.colorId }, rem)); cal[w.blockId] = e.id; }
+  for (const w of ops.create) { const r = await S.mcp.callTool(CAL, 'create_event', Object.assign({ calendarId: target, summary: w.summary, startTime: w.startTime, endTime: w.endTime, description: w.description, colorId: w.colorId }, rem)); const p = (r && r.payload) || {}; const id = p.id || (p.event && p.event.id); if (id) cal[w.blockId] = id; }
+  for (const e of ops.del) await S.mcp.callTool(CAL, 'delete_event', { calendarId: target, eventId: e.id });
+  return cal;
+}
+async function commitPlan(plan) {
+  const saved = await savePlan(plan, { calSynced: false, cal: plan.cal || {} });
+  await syncCal(saved);
+}
+async function syncCal(plan) {
+  if (APP) { toast(S.cfg.calendar.enabled === false ? 'Plan enregistré.' : 'Plan enregistré, ton agenda suit.'); return; }
+  await pullDone(true);
+  if (S.plan && S.plan.date === plan.date) plan = S.plan;
+  let ops = null;
+  try { ops = await calOps(plan); } catch (e) { ops = null; }
+  if (!ops) { toast(S.cfg.calendar.enabled === false ? 'Plan enregistré.' : 'Plan enregistré. L’agenda n’est pas joignable d’ici : le passage du matin s’en chargera.'); return; }
+  const keepMap = Object.fromEntries(ops.keep.map(([e, w]) => [w.blockId, e.id]));
+  const n = ops.update.length + ops.create.length, d = ops.del.length;
+  if (!n && !d) { await write('plans/' + plan.date, 'update', { cal: keepMap, calSynced: true }); toast('Plan enregistré, agenda déjà à jour.'); return; }
+  confirmSheet('Mettre à jour ton agenda ?', 'Vanna va écrire ' + n + ' créneau' + (n > 1 ? 'x' : '') + ' dans l’agenda « Devoirs »' + (d ? ' et retirer ' + d + ' ancien' + (d > 1 ? 's' : '') + ' créneau' + (d > 1 ? 'x' : '') + ' ◆ Vanna' : '') + '. Tes autres événements ne sont pas touchés.', 'Mettre à jour', async () => {
+    closeSheet();
+    try { const cal = await applyOps(ops); await write('plans/' + plan.date, 'update', { cal: Object.assign(keepMap, cal), calSynced: true }); toast('Agenda mis à jour.'); }
+    catch (e) { toast('L’agenda n’a pas pu être mis à jour (' + ((e && e.code) || 'erreur') + '). Le plan, lui, est enregistré.'); }
+  });
+}
+async function replan(minimal) {
+  await pullDone(true);
+  const old = currentPlan(), nm = nowMin(), keep = [];
+  if (minimal == null) minimal = !!(old && old.minimal);
+  if (old) old.blocks.forEach(b => { if (b.kind !== 'pause' && (b.done || P.hm(b.end) <= nm)) keep.push(b); });
+  const doneKeys = keep.filter(b => b.done).map(b => (b.key || '').split('#')[0]);
+  const fresh = P.plan({ date: S.D, now: P.parisNow().iso, cfg: S.cfgDoc || {}, items: S.items, lessons: S.lessons.filter(l => l.lastDone !== S.D), errors: S.errors.filter(e => e.lastDone !== S.D), events: S.events, doneKeys: doneKeys, minimal: minimal });
+  let n = 0;
+  const blocks = keep.map(b => Object.assign({}, b, { id: 'k' + (++n) })).concat(fresh.blocks.filter(b => !(b.kind !== 'pause' && doneKeys.indexOf((b.key || '').split('#')[0]) >= 0)).map(b => Object.assign({}, b, { id: (b.kind === 'pause' ? 'q' : 'r') + (++n) })));
+  const plan = Object.assign({}, fresh, { blocks, minutes: blocks.filter(b => b.kind !== 'pause').reduce((a, b) => a + b.minutes, 0), source: 'app', cal: (S.plan && S.plan.cal) || {} });
+  commitPlan(plan);
+}
+
+/* ---------- saisie rapide ---------- */
+function capPrompt(text) {
+  const D = S.D;
+  return 'Tu ranges les notes de Vassil, élève de PC* (lycée Corot), dans son agenda de prépa Vanna. Aujourd’hui : ' + P.fmtDay(D) + ' ' + D.slice(0, 4) + ' (' + D + ').\n' +
+    'Réponds UNIQUEMENT avec un objet JSON de la forme :\n' +
+    '{"items":[{"type":"ds|dm|interro|prog|todo|admin|event","subject":"maths|physique|chimie|anglais|francais|info|tipe|autre","title":"intitulé court","date":"AAAA-MM-JJ ou null","time":"HH:MM ou null","estMin":nombre ou null,"programme":"texte ou null","notes":"texte ou null","until":"AAAA-MM-JJ ou null"}],"lessons":[{"subject":"…","chapter":"…","part":"… ou vide","learnedOn":"AAAA-MM-JJ"}],"reply":"une phrase courte qui dit ce que tu as compris"}\n' +
+    'Règles : « pour lundi » = le prochain lundi après aujourd’hui. DS = devoir surveillé (en général le samedi de 8h30 à 12h30). DM ou DL = devoir à rendre (date = jour du rendu). IE, interro, test de vocabulaire = interro. Programme de colle = prog (date = lundi de la semaine concernée, until = samedi). « J’ai vu X en cours aujourd’hui » = lessons avec learnedOn = ' + D + '. todo = petite tâche, admin = démarche (inscription, papiers), event = événement sans travail à préparer (forum, JPO, réunion). estMin : DM ≈ 240 si rien n’est dit, todo ≈ 20. N’invente aucune date : null si elle manque. Titre court et précis, en français.\n' +
+    'Note :\n"""\n' + text.slice(0, 6000) + '\n"""';
+}
+function cleanParsed(p) {
+  const okD = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null, okT = t => typeof t === 'string' && /^\d{2}:\d{2}$/.test(t) ? t : null;
+  const subs = Object.keys(S.cfg.subjects);
+  const items = (Array.isArray(p && p.items) ? p.items : []).filter(i => i && TYPES[i.type] && i.type !== 'colle' && i.title).map(i => ({
+    type: i.type, subject: subs.indexOf(i.subject) >= 0 ? i.subject : 'autre', title: String(i.title).slice(0, 140), date: okD(i.date), time: okT(i.time),
+    estMin: +i.estMin > 0 ? Math.round(+i.estMin) : null, programme: i.programme ? String(i.programme).slice(0, 4000) : null, notes: i.notes ? String(i.notes).slice(0, 1000) : null, until: okD(i.until) }));
+  const lessons = (Array.isArray(p && p.lessons) ? p.lessons : []).filter(l => l && l.chapter).map(l => ({ subject: subs.indexOf(l.subject) >= 0 ? l.subject : 'autre', chapter: String(l.chapter).slice(0, 120), part: l.part ? String(l.part).slice(0, 120) : '', learnedOn: okD(l.learnedOn) || S.D }));
+  return { items, lessons, reply: p && p.reply ? String(p.reply).slice(0, 300) : '' };
+}
+function showParsed(p, text, note) {
+  S.parsed = Object.assign(p, { text });
+  if (note) p.reply = note + (p.reply ? ' ' + p.reply : '');
+  openSheet('<h3>C’est bien ça ?</h3>' + (p.reply ? '<p>' + esc(p.reply) + '</p>' : '') + '<ul class="parsed">' +
+    p.items.map(i => '<li>' + sw(i.subject) + '<div><b>' + esc(TYPES[i.type]) + ' · ' + esc(i.title) + '</b><div class="fine" style="margin:2px 0 0">' + (i.date ? esc(dLabel(i.date)) + (i.time ? ' à ' + esc(i.time) : '') : 'sans date') + (i.estMin ? ' · ~' + esc(P.fmtDur(i.estMin)) : '') + (i.programme ? ' · programme noté' : '') + '</div></div></li>').join('') +
+    p.lessons.map(l => '<li>' + sw(l.subject) + '<div><b>Vu en cours · ' + esc(subj(l.subject).label) + ' — ' + esc(l.chapter) + (l.part ? ' — ' + esc(l.part) : '') + '</b><div class="fine" style="margin:2px 0 0">' + esc(dLabel(l.learnedOn)) + ', révisions J+1, J+2, J+4… planifiées</div></div></li>').join('') +
+    '</ul><div class="actions"><button class="btn primary" data-act="capOk">Enregistrer</button><button class="btn" data-act="capEdit">Corriger</button><button class="btn ghost" data-act="close">Annuler</button></div>');
+}
+const MOIS_C = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const JOURS_C = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+function devineDate(low) {
+  const T = S.D, y0 = +T.slice(0, 4), pad = n => (n < 10 ? '0' : '') + n;
+  const auto = (m, d) => { let x = y0 + '-' + pad(m) + '-' + pad(d); if (P.diffDays(T, x) < -60) x = (y0 + 1) + x.slice(4); return x; };
+  if (/apr[eè]s-demain/.test(low)) return P.addDays(T, 2);
+  if (/\bdemain\b/.test(low)) return P.addDays(T, 1);
+  let m = low.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if (m) return m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + pad(+m[2]) + '-' + pad(+m[1]) : auto(+m[2], +m[1]);
+  m = low.match(/\b(\d{1,2})(?:er)?\s+(janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)/);
+  if (m) { const k = MOIS_C.findIndex(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '') === m[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '')); if (k >= 0) return auto(k + 1, +m[1]); }
+  m = low.match(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/);
+  if (m) { const w = JOURS_C.indexOf(m[1]) + 1; let n = (w - P.weekday(T) + 7) % 7; if (n === 0) n = 7; return P.addDays(T, n); }
+  return null;
+}
+// Lecture sans Claude : type, matière, date et heure devinés dans le texte, que tu corriges si besoin.
+function devine(text) {
+  const t = text.replace(/\s+/g, ' ').trim(), low = t.toLowerCase();
+  const type = /\bds\b|devoir surveill/.test(low) ? 'ds' : /\b(dm|dl)\s?\d*\b|devoir (maison|libre)|[àa] rendre/.test(low) ? 'dm'
+    : /\binterro|\bie\b|test de voc/.test(low) ? 'interro' : /programme/.test(low) ? 'prog' : 'todo';
+  const subject = /math|lucas/.test(low) ? 'maths' : /physique|schneider/.test(low) ? 'physique' : /chimie|joubert|\bsert\b/.test(low) ? 'chimie'
+    : /anglais/.test(low) ? 'anglais' : /fran[cç]ais|philo/.test(low) ? 'francais' : /\binfo/.test(low) ? 'info' : /tipe/.test(low) ? 'tipe' : 'autre';
+  const date = devineDate(low), hm = low.match(/\b(\d{1,2})\s*h\s*(\d{2})?\b/);
+  const num = (t.match(/\b(DS|DM|DL)\s?(\d+)/i) || []);
+  const de = subject === 'autre' ? '' : ' ' + P.withDe(S.cfg, subject);
+  const title = type === 'ds' ? 'DS' + (num[2] && /ds/i.test(num[1]) ? ' ' + num[2] : '') + de : type === 'dm' ? (num[1] ? num[1].toUpperCase() + (num[2] ? ' ' + num[2] : '') : 'DM') + de
+    : type === 'interro' ? 'Interro' + de : type === 'prog' ? 'Programme de colle' + de : P.trunc(t, 80);
+  const it = { type, subject, title, date, time: hm ? (hm[1].length < 2 ? '0' : '') + hm[1] + ':' + (hm[2] || '00') : null, estMin: type === 'dm' ? 240 : type === 'todo' ? 20 : null,
+    programme: type === 'prog' || type === 'ds' || type === 'interro' ? (t.length > 40 ? t : null) : null, notes: null, until: type === 'prog' && date ? P.addDays(date, 5) : null };
+  return { items: [it], lessons: [], reply: date ? '' : 'Je n’ai pas trouvé de date : touche « Corriger » pour l’ajouter.' };
+}
+async function capture(text) {
+  if (!S.db) { toast('Ouvre Vanna dans claude.ai pour enregistrer.'); return; }
+  if (!S.sample) { if (APP) { showParsed(devine(text), text, 'Vérifie avant d’enregistrer :'); return; } await toInbox(text); return; }
+  openSheet('<h3>Vanna range ta note…</h3><p class="fine">« ' + esc(P.trunc(text, 160)) + ' »</p>');
+  try {
+    const raw = await S.sample.json(capPrompt(text), { modelTier: 'quick' });
+    const p = cleanParsed(raw);
+    if (!p.items.length && !p.lessons.length) { if (APP) { showParsed(devine(text), text, 'Claude n’a rien trouvé, voici ma lecture :'); return; } closeSheet(); await toInbox(text, 'Vanna n’a pas su la ranger : '); return; }
+    showParsed(p, text);
+  } catch (e) {
+    closeSheet();
+    if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled' || e.code === 'not_declared' || e.code === 'capability_disabled')) S.sample = null;
+    if (APP) { showParsed(devine(text), text, 'Claude ne répond pas (' + ((e && e.code) || 'erreur') + '), voici ma lecture :'); return; }
+    await toInbox(text, e && e.code === 'rate_limited' ? 'Claude est très sollicité. ' : '');
+  }
+}
+async function toInbox(text, prefix) {
+  await write('inbox/' + newId(), 'set', { text: text.slice(0, 8000), at: nowISO(), status: 'new' });
+  $('#capText').value = ''; autosize();
+  toast((prefix || '') + 'Noté. Vanna le rangera au prochain passage du matin.');
+}
+async function saveParsed() {
+  const p = S.parsed; if (!p) return;
+  closeSheet();
+  for (const i of p.items) { const id = newId(); const doc = { status: 'open', source: 'note', createdAt: nowISO(), updatedAt: nowISO() }; Object.keys(i).forEach(k => { if (i[k] != null) doc[k] = i[k]; }); await write('items/' + id, 'set', doc); }
+  const fresh = [];
+  for (const l of p.lessons) { const id = newId(); const doc = Object.assign(P.newLesson(l.subject, l.chapter, l.part, l.learnedOn), { createdAt: nowISO() }); if (l.learnedOn < S.D) { doc.stage = 1; doc.nextDue = S.D; } await write('lessons/' + id, 'set', doc); fresh.push(Object.assign({ id }, doc)); }
+  if (fresh.length) await attachJ0(fresh.filter(l => l.learnedOn === S.D));
+  $('#capText').value = ''; autosize();
+  toast('Rangé : ' + [p.items.length ? p.items.length + ' échéance' + (p.items.length > 1 ? 's' : '') : '', p.lessons.length ? p.lessons.length + ' séance' + (p.lessons.length > 1 ? 's' : '') : ''].filter(Boolean).join(' et ') + '.');
+}
+async function attachJ0(lessons) {
+  const plan = currentPlan(); if (!plan || !lessons.length) return;
+  const j0s = plan.blocks.filter(b => b.kind === 'j0');
+  if (!j0s.length) return;
+  const add = {};
+  lessons.forEach(L => {
+    const tgt = j0s.find(b => b.subject === L.subject) || j0s[0];
+    (add[tgt.id] = add[tgt.id] || []).push({ id: L.id, subject: L.subject, label: P.lessonLabel(L), stage: 'J0', minutes: S.cfg.sr.minutes[0], learnedOn: L.learnedOn });
+  });
+  await patchPlan(plan.blocks.map(b => add[b.id] ? Object.assign({}, b, { lessons: (b.lessons || []).concat(add[b.id]) }) : b));
+  // L'agenda (et donc l'appli Android) apprend que le cours du jour est noté.
+  const j0 = (currentPlan() || plan).blocks.find(b => b.kind === 'j0');
+  if (j0) markCal(j0, true);
+}
+function autosize() { const t = $('#capText'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
+
+/* ---------- évènements ---------- */
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act],[data-item],[data-lesson]');
+  if (!el) {
+    if (ev.target === $('#sheet')) { closeSheet(); return; }
+    const bk = ev.target.closest('.blk');
+    if (bk && !ev.target.closest('input,textarea,select,label,.j0form')) { S.open[bk.dataset.id] = !S.open[bk.dataset.id]; render(); }
+    return;
+  }
+  const act = el.dataset.act;
+  if (!act && el.dataset.item) { const it = S.items.find(i => i.id === el.dataset.item); if (it) itemSheet(it); return; }
+  if (!act && el.dataset.lesson) { const l = S.lessons.find(i => i.id === el.dataset.lesson); if (l) lessonSheet(l); return; }
+  const blk = el.closest('.blk');
+  try {
+    switch (act) {
+      case 'done': await toggleBlock(blk.dataset.id); break;
+      case 'lok': case 'lfr': case 'lrt': { const L = S.lessons.find(x => x.id === el.dataset.l); if (L) await reviewL(L, act === 'lok' ? 'ok' : act === 'lfr' ? 'fragile' : 'rate'); break; }
+      case 'res': { const g = el.closest('[data-grp]'); if (!g || !S.doneSel) break; S.doneSel.results[g.dataset.grp] = el.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === el))); break; }
+      case 'ress': { const sel = S.doneSel; closeSheet(); if (sel) { S.doneSel = null; await setDone([sel.id], true, { toast: true, ressenti: el.dataset.v, results: sel.results }); } break; }
+      case 'minimal': await replan(true); break;
+      case 'complet': await replan(false); break;
+      case 'day': daySheet(el.dataset.d); break;
+      case 'errNew': errSheet(null, el.dataset.s || null); break;
+      case 'chapNew': chapSheet(null, el.dataset.s || null); break;
+      case 'coursTog': { const O = coursOuvert(), k = el.dataset.k; O[k] = !O[k]; try { localStorage.setItem('vanna.coursOuvert', JSON.stringify(O)); } catch (e) { } drawCours(); break; }
+      case 'chapEdit': { const c = chapsOf(el.dataset.s).find(x => x.title === el.dataset.t); if (c) chapSheet(c); break; }
+      case 'chapFini': { const id = $('#chapForm').dataset.id, c = S.chapters.find(x => x.id === id); closeSheet(); if (c) { await write('chapters/' + id, 'update', { status: c.status === 'done' ? 'active' : 'done', updatedAt: nowISO() }); if (c.status !== 'done' && (S.cfg.current || {})[c.subject] === c.title) { const cur = Object.assign({}, (S.cfgDoc || {}).current || {}); cur[c.subject] = ''; await saveCfg({ current: cur }); } toast(c.status === 'done' ? 'Chapitre rouvert.' : 'Chapitre fini. Choisis le suivant comme chapitre en cours.'); } break; }
+      case 'chapDel': { const id = $('#chapForm').dataset.id; confirmSheet('Supprimer ce chapitre ?', 'Son plan disparaît ; les séances déjà notées et leurs révisions restent.', 'Supprimer', async () => { closeSheet(); await write('chapters/' + id, 'del'); toast('Supprimé.'); }); break; }
+      case 'j0part': { const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', String(on)); if (on) { const c = $('#j0form input[type=checkbox][data-s="' + el.dataset.s + '"]'); if (c) c.checked = true; } break; }
+      case 'progColle': progSheet({ subject: el.dataset.s, cible: 'colle:' + el.dataset.d }); break;
+      case 'progItem': { const it = S.items.find(i => i.id === el.dataset.i); if (it) progSheet({ subject: it.subject || 'autre', cible: 'item:' + it.id }); break; }
+      case 'progCh': { const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', String(on)); if (S.prog) { if (on) S.prog.chapters[el.dataset.t] = 1; else delete S.prog.chapters[el.dataset.t]; } break; }
+      case 'pdfJoindre': {
+        if (!APP || WEB) break;
+        const f = $('#progForm');
+        S.pdfCible = el.dataset.garder && f && S.prog ? { subject: f.querySelector('[name=subject]').value, cible: f.querySelector('[name=cible]').value } : null;
+        window.VannaNatif.choisirPdf(); break;
+      }
+      case 'pdfOuvrir': if (APP) window.VannaNatif.ouvrirPdf(el.dataset.p); break;
+      case 'pdfRetirer': if (S.prog) { S.prog.pdf = null; S.prog.retirer = true; const f = $('#progForm'); S.prog.subject = f.querySelector('[name=subject]').value; S.prog.cible = f.querySelector('[name=cible]').value; progSheet({ garder: true }); } break;
+      case 'jour': daySheet(el.dataset.d); break;
+      case 'nvVu': await nvFait(el.dataset.n, 'vu'); break;
+      case 'nvLien': { const x = S.inbox.find(y => y.id === el.dataset.n); if (x && x.lien && APP) window.VannaNatif.ouvrirLien(x.lien); break; }
+      case 'nvProg': {
+        const x = S.inbox.find(y => y.id === el.dataset.n); if (!x) break;
+        const m = chapitresConnus(x.subject || 'autre', x.chapitres || []);
+        S.nvEnCours = x.id;
+        progSheet({ subject: x.subject || 'autre', cible: x.cible || (x.semaine ? 'colle:' + x.semaine : null), pdf: x.pdf ? { id: x.pdf, nom: x.pdfNom || 'programme.pdf' } : null, chapters: m.connus.concat(m.nouveaux), trouves: m.nouveaux, note: 'Trouvé · ' + (x.source || 'veille') + ' : vérifie la matière, la colle et les chapitres.' });
+        break;
+      }
+      case 'nvEch': {
+        const x = S.inbox.find(y => y.id === el.dataset.n); if (!x) break;
+        const meme = S.items.find(i => i.type === x.type && i.subject === x.subject && i.date === x.date && (!i.status || i.status === 'open'));
+        S.nvEnCours = x.id;
+        if (meme) { const c = Object.assign({}, meme); if (x.time && !c.time) c.time = x.time; if (x.notes) c.notes = (c.notes ? c.notes + '\n' : '') + x.notes; itemSheet(c); toast('Déjà dans Vanna : vérifie et enregistre la mise à jour.'); }
+        else { const c = {}; ['type', 'subject', 'title', 'date', 'time', 'notes', 'estMin'].forEach(k => { if (x[k] != null) c[k] = x[k]; }); itemSheet(c); }
+        break;
+      }
+      case 'nvPlans': { const x = S.inbox.find(y => y.id === el.dataset.n); if (!x) break; el.disabled = true; const r = await ajouterPlans(x); await nvFait(x.id);
+        for (const y of S.inbox.filter(y => y.status === 'new' && planRemplace(y))) await nvFait(y.id, 'remplace');
+        toast((x.remplace ? 'Plan remplacé : ' : r.nc + (r.nc > 1 ? ' chapitres ajoutés, ' : ' chapitre ajouté, ')) + r.ns + ' parties en réserve pour tes colles et DS' + (r.na ? ', ' + r.na + ' à venir dans le plan' : '') + '.'); break; }
+      case 'syncCo': case 'syncCree': case 'syncVerif': case 'syncRenvoi': case 'syncOubli': case 'syncMaint': case 'syncDeco': syncAction(act); break;
+      case 'chapNotes': { const c = S.chapters.find(k => k.id === el.dataset.c); if (c && c.pdf && APP && !WEB) window.VannaNatif.ouvrirPdf(c.pdf); else if (c && c.lien && APP) window.VannaNatif.ouvrirLien(c.lien); break; }
+      case 'nvSeances': { const x = S.inbox.find(y => y.id === el.dataset.n); if (!x) break; const n = await ajouterSeances(x); await nvFait(x.id); toast(n + (n > 1 ? ' séances ajoutées : ' : ' séance ajoutée : ') + 'leurs révisions sont planifiées.'); break; }
+      case 'veilleNow': toast('Je regarde tes sites…'); await veilleSites(true); break;
+      case 'siteCnx': { const x = (S.cfg.veille || [])[+el.dataset.k]; if (x && x.connexion && APP) { toast('Connecte-toi, puis touche « Terminé ».'); window.VannaNatif.connexion(x.connexion); } break; }
+      case 'siteDel': { const l = (S.cfg.veille || []).slice(); l.splice(+el.dataset.k, 1); await saveCfg({ veille: l }); $('#setForm').dataset.filled = ''; render(); break; }
+      case 'siteNew': openSheet('<h3>Suivre un site</h3><form id="siteForm"><label class="field"><span>Nom</span><input type="text" name="nom" required placeholder="ex. Site de M. Schneider"></label><label class="field"><span>Adresse</span><input type="url" name="url" required placeholder="https://…"></label><label class="field"><span>Matière</span><select name="matiere">' + subjOpts('physique') + '</select></label><label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" name="rendu"> Page animée (padlet…) : la charger comme un navigateur</label><div class="actions"><button class="btn primary" type="submit">Suivre</button><button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>'); break;
+      case 'newItemDay': itemSheet(null, el.dataset.d); break;
+      case 'errEdit': { const e = S.errors.find(x => x.id === el.dataset.e); if (e) errSheet(e); break; }
+      case 'errOk': case 'errKo': { const id = $('#errForm').dataset.id, e = S.errors.find(x => x.id === id); closeSheet(); if (e) { const u = P.reviewError(e, act === 'errOk', S.D, S.cfg); Object.assign(e, u); await write('errors/' + id, 'update', u); toast(u.status === 'done' ? 'Réussi trois fois : rangé.' : act === 'errOk' ? 'Bien. Prochaine reprise ' + cdText(u.nextDue) + '.' : 'Pas grave : à refaire dans 2 jours.'); } break; }
+      case 'errDel': { const id = $('#errForm').dataset.id; confirmSheet('Supprimer cette erreur ?', 'Elle ne sera plus proposée.', 'Supprimer', async () => { closeSheet(); await write('errors/' + id, 'del'); toast('Supprimé.'); }); break; }
+      case 'bilan': await bilanSheet(); break;
+      case 'marge': { const v = Math.max(0.6, Math.min(0.95, Math.round(((S.cfg.fill || 0.8) + (+el.dataset.v) / 100) * 100) / 100)); await saveCfg({ fill: v }); toast('Marge : ' + Math.round(100 - 100 * v) + ' % de tes soirées, dès le prochain plan.'); await bilanSheet(); break; }
+      case 'cle': { const v = ($('#cleApi').value || '').trim(); if (!v) { toast('Colle ta clé dans le champ.'); break; } window.VannaNatif.setCle(v); S.sample = window.VannaNatif.claudeDispo() ? await window.claude.use('sample') : null; $('#setForm').dataset.filled = ''; render(); toast('Clé enregistrée sur le téléphone.'); break; }
+      case 'cleDel': window.VannaNatif.setCle(''); S.sample = null; $('#setForm').dataset.filled = ''; render(); toast('Clé retirée.'); break;
+      case 'export': window.VannaNatif.exporter(); break;
+      case 'import': window.VannaNatif.importer(); break;
+      case 'j0open': S.j0open = true; render(); break;
+      case 'j0close': S.j0open = false; render(); break;
+      case 'j0save': {
+        const f = $('#j0form'), out = [];
+        f.querySelectorAll('input[type=checkbox][data-s]:checked').forEach(c => {
+          const s = c.dataset.s, ch = f.querySelector('[data-ch="' + s + '"]').value.trim(); if (!ch) return;
+          const cc = chapCourant(s), parts = cc ? [...f.querySelectorAll('[data-act=j0part][data-s="' + s + '"][aria-pressed=true]')].map(x => cc.parts[+x.dataset.k]) : [];
+          const libre = f.querySelector('[data-pt="' + s + '"]').value.trim();
+          if (libre) parts.push(libre);
+          (parts.length ? parts : ['']).forEach(pt => out.push({ subject: s, chapter: ch, part: pt }));
+        });
+        if (!out.length) { toast('Coche au moins une matière et indique le chapitre.'); break; }
+        const fresh = [];
+        for (const e of out) {
+          const r = e.part && S.lessons.find(l => l.status === 'reserve' && l.subject === e.subject && l.chapter === e.chapter && (l.part || '').trim() === e.part.trim());
+          if (r) { const u = Object.assign(P.newLesson(e.subject, e.chapter, e.part, S.D), { updatedAt: nowISO() }); Object.assign(r, u); await write('lessons/' + r.id, 'update', u); fresh.push(r); continue; }
+          const id = newId(); const doc = Object.assign(P.newLesson(e.subject, e.chapter, e.part, S.D), { createdAt: nowISO() }); await write('lessons/' + id, 'set', doc); fresh.push(Object.assign({ id }, doc)); }
+        const cur = Object.assign({}, (S.cfgDoc || {}).current || {}); let ch = false;
+        out.forEach(e => { if (cur[e.subject] !== e.chapter) { cur[e.subject] = e.chapter; ch = true; } });
+        if (ch) await saveCfg({ current: cur });
+        // Le plan du chapitre se complète au fil des cours.
+        const parSujet = {};
+        out.forEach(e => { const k = e.subject + '\u0001' + e.chapter; (parSujet[k] = parSujet[k] || { subject: e.subject, chapter: e.chapter, parts: [] }).parts.push(e.part); });
+        for (const g of Object.values(parSujet)) {
+          const neuves = g.parts.filter(x => x);
+          const c = S.chapters.find(x => x.subject === g.subject && x.title === g.chapter);
+          if (!c) await write('chapters/' + newId(), 'set', { subject: g.subject, title: g.chapter, parts: neuves, status: 'active', order: chapsOf(g.subject).length, createdAt: nowISO(), updatedAt: nowISO() });
+          else { const add = neuves.filter(x => (c.parts || []).map(y => y.trim()).indexOf(x.trim()) < 0); if (add.length) await write('chapters/' + c.id, 'update', { parts: (c.parts || []).concat(add), updatedAt: nowISO() }); }
+        }
+        S.j0open = false;
+        await attachJ0(fresh);
+        toast('Noté. Révisions J+1, J+2, J+4… planifiées.');
+        break;
+      }
+      case 'validate': await commitPlan(currentPlan()); break;
+      case 'sendCal': await syncCal(currentPlan()); break;
+      case 'replan': replan(); break;
+      case 'hours': hoursSheet(); break;
+      case 'hoursSave': case 'hoursReset': {
+        const ov = Object.assign({}, (S.cfgDoc || {}).dayOverrides || {});
+        Object.keys(ov).forEach(k => { if (k < P.addDays(S.D, -7)) delete ov[k]; });
+        if (act === 'hoursReset') delete ov[S.D];
+        else { const w = [[], []]; $('#hoursRow').querySelectorAll('input[data-w]').forEach(i => { w[+i.dataset.i][+i.dataset.j] = i.value; }); ov[S.D] = { windows: w.filter(x => x[0] && x[1] && x[1] > x[0]), label: 'Horaires du jour' }; }
+        closeSheet(); await saveCfg({ dayOverrides: ov }); replan(); break;
+      }
+      case 'allowCal': await allowCal(); break;
+      case 'newItem': itemSheet(null); break;
+      case 'itemDone': { const id = $('#itemForm').dataset.id, it = S.items.find(i => i.id === id); closeSheet(); if (it) await write('items/' + id, 'update', { status: it.status === 'done' ? 'open' : 'done', updatedAt: nowISO() }); break; }
+      case 'itemDel': { const id = $('#itemForm').dataset.id; confirmSheet('Supprimer cette échéance ?', 'Elle disparaîtra de Vanna. Les créneaux déjà dans ton agenda restent.', 'Supprimer', async () => { closeSheet(); await write('items/' + id, 'del'); toast('Supprimé.'); }); break; }
+      case 'lessonDel': { const id = $('#lessonForm').dataset.id; confirmSheet('Supprimer cette séance ?', 'Ses révisions ne seront plus planifiées.', 'Supprimer', async () => { closeSheet(); await write('lessons/' + id, 'del'); toast('Supprimé.'); }); break; }
+      case 'saveCurrent': { const cur = Object.assign({}, (S.cfgDoc || {}).current || {}); document.querySelectorAll('[data-cur]').forEach(i => { cur[i.dataset.cur] = i.value.trim(); }); await saveCfg({ current: cur }); toast('Chapitres enregistrés.'); break; }
+      case 'backfill': lessonSheet(null); break;
+      case 'saveSet': { await saveCfg(readSet()); toast('Réglages enregistrés. Ils comptent dès le prochain plan.'); break; }
+      case 'capOk': await saveParsed(); break;
+      case 'capEdit': { const i0 = APP && S.parsed && S.parsed.items[0]; closeSheet(); if (i0) { const c = {}; Object.keys(i0).forEach(k => { if (i0[k] != null) c[k] = i0[k]; }); itemSheet(c); } else { $('#capText').focus(); toast('Reformule ta note puis renvoie-la.'); } break; }
+      case 'yes': { const f = S.onYes; S.onYes = null; if (f) await f(); break; }
+      case 'close': closeSheet(); S.nvEnCours = null; break;
+    }
+  } catch (e) { console.error(e); }
+});
+document.addEventListener('change', ev => {
+  if (ev.target.name === 'subject' && ev.target.closest('#progForm') && S.prog) { S.prog.subject = ev.target.value; S.prog.chapters = {}; S.prog.cible = null; progSheet({ garder: true }); return; }
+  const c = ev.target.closest('[data-pref]');
+  if (c && window.VannaNatif) { window.VannaNatif.setPref(c.dataset.pref, c.checked); toast('Notifications mises à jour.'); }
+});
+document.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target;
+  if (f.id === 'errForm') {
+    const fd = new FormData(f), id = f.dataset.id || newId(), old = S.errors.find(e => e.id === id);
+    const v = k => String(fd.get(k) || '').trim();
+    const fields = { subject: v('subject') || 'autre', type: v('type'), source: v('source'), exo: v('exo'), chapter: v('chapter'), fix: v('fix') };
+    if (!fields.source && !fields.exo && !fields.fix) { toast('Indique au moins où était l’erreur.'); return; }
+    closeSheet();
+    if (old) await write('errors/' + id, 'update', Object.assign(fields, { updatedAt: nowISO() }));
+    else await write('errors/' + id, 'set', Object.assign(P.newError(fields, S.D, S.cfg), { createdAt: nowISO() }));
+    toast(old ? 'Erreur mise à jour.' : 'Notée : à refaire ' + cdText(P.addDays(S.D, S.cfg.err.intervals[0])) + '.');
+    return;
+  }
+  if (f.id === 'chapForm') {
+    const fd = new FormData(f), id = f.dataset.id || newId(), oldT = f.dataset.old || '', oldS = f.dataset.olds || '';
+    const subject = String(fd.get('subject') || 'autre'), title = String(fd.get('title') || '').trim();
+    if (!title) { toast('Donne un titre au chapitre.'); return; }
+    const parts = String(fd.get('parts') || '').split('\n').map(x => x.trim()).filter(x => x);
+    const doc = S.chapters.find(c => c.id === f.dataset.id);
+    closeSheet();
+    const th = String(fd.get('theme') || '').trim(), auto = (() => { const t = (THEMES[subject] || []).find(x => x[1].test(title)); return t ? t[0] : 'Autres'; })();
+    const base = { subject, title, parts, status: doc ? doc.status || 'active' : 'active', order: doc ? doc.order || 0 : 0, theme: th && th !== auto ? th : null, updatedAt: nowISO() };
+    if (doc) await write('chapters/' + id, 'update', base); else await write('chapters/' + id, 'set', Object.assign(base, { createdAt: nowISO() }));
+    if (oldT && (oldT !== title || oldS !== subject)) {
+      for (const l of S.lessons.filter(l => l.subject === oldS && l.chapter === oldT)) await write('lessons/' + l.id, 'update', { chapter: title, subject });
+      for (const it of S.items.filter(i => (i.chapters || []).indexOf(oldT) >= 0)) await write('items/' + it.id, 'update', { chapters: it.chapters.map(c => c === oldT ? title : c) });
+    }
+    const cur = Object.assign({}, (S.cfgDoc || {}).current || {});
+    if (oldS && cur[oldS] === oldT && (oldS !== subject || !fd.get('courant'))) cur[oldS] = '';
+    if (fd.get('courant')) cur[subject] = title;
+    if (JSON.stringify(cur) !== JSON.stringify((S.cfgDoc || {}).current || {})) await saveCfg({ current: cur });
+    toast(fd.get('courant') ? 'Enregistré : chapitre en cours ' + P.withDe(S.cfg, subject) + '.' : 'Chapitre enregistré.');
+    return;
+  }
+  if (f.id === 'progForm') {
+    const st = S.prog || {}, fd = new FormData(f), subject = String(fd.get('subject') || st.subject || 'autre'), cible = String(fd.get('cible') || '');
+    const chapters = [...f.querySelectorAll('[data-act=progCh][aria-pressed=true]')].map(x => x.dataset.t);
+    const autre = String(fd.get('autre') || '').trim(); if (autre && chapters.indexOf(autre) < 0) chapters.push(autre);
+    const pdf = st.pdf || null, upd = { chapters, updatedAt: nowISO() };
+    if (pdf) { upd.pdf = pdf.id; upd.pdfNom = pdf.nom; } else if (st.retirer) { upd.pdf = null; upd.pdfNom = null; }
+    closeSheet(); S.prog = null;
+    // Les chapitres nouveaux rejoignent tes chapitres.
+    const connus = chapsOf(subject).map(c => c.title);
+    for (const c of chapters) if (connus.indexOf(c) < 0) await write('chapters/' + newId(), 'set', { subject, title: c, parts: [], status: 'active', order: 0, createdAt: nowISO(), updatedAt: nowISO() });
+    let cle = '';
+    if (cible.indexOf('item:') === 0) { await write('items/' + cible.slice(5), 'update', upd); cle = 'ds:' + cible.slice(5); }
+    else {
+      const d = cible.slice(6), pr = progDe(subject, d);
+      if (pr) await write('items/' + pr.id, 'update', upd);
+      else { const w = P.weekStart(d); await write('items/' + newId(), 'set', Object.assign({ type: 'prog', subject, title: 'Programme de colle ' + P.withDe(S.cfg, subject), date: w, until: P.addDays(w, 5), status: 'open', source: pdf ? 'pdf' : 'manuel', createdAt: nowISO() }, upd)); }
+      cle = 'colle:' + subject + ':';
+    }
+    if (S.nvEnCours) { await nvFait(S.nvEnCours); S.nvEnCours = null; }
+    toast(chapters.length ? 'Programme enregistré : ' + chapters.length + (chapters.length > 1 ? ' chapitres.' : ' chapitre.') : 'Programme enregistré.');
+    // Une préparation déjà prévue aujourd'hui en tient compte tout de suite.
+    const pl = currentPlan();
+    if (pl && pl.date === S.D && pl.blocks.some(x => !x.done && (x.key || '').indexOf(cle) === 0)) await replan();
+    return;
+  }
+  if (f.id === 'bilanForm') {
+    const fd = new FormData(f);
+    await write('bilans/' + S.D, 'set', { date: S.D, bien: String(fd.get('bien') || ''), coince: String(fd.get('coince') || ''), change: String(fd.get('change') || ''), stats: S.bilanStats || null, at: nowISO() });
+    closeSheet(); toast('Bilan enregistré. Bonne semaine.');
+    return;
+  }
+  if (f.id === 'capForm') { const text = $('#capText').value.trim(); if (text) await capture(text); return; }
+  if (f.id === 'itemForm') {
+    const fd = new FormData(f), id = f.dataset.id || newId(), old = S.items.find(i => i.id === id);
+    const doc = Object.assign({}, old || { status: 'open', source: 'manuel', createdAt: nowISO() }, { updatedAt: nowISO() });
+    ['type', 'subject', 'title', 'date', 'time', 'start', 'until', 'programme', 'notes'].forEach(k => { const v = String(fd.get(k) || '').trim(); if (v) doc[k] = v; else delete doc[k]; });
+    ['estMin', 'doneMin'].forEach(k => { const v = Math.round(+fd.get(k)); if (v > 0) doc[k] = v; else delete doc[k]; });
+    doc.preferWeekend = !!fd.get('preferWeekend');
+    delete doc.id;
+    closeSheet(); await write('items/' + id, 'set', doc); toast('Enregistré.');
+    if (S.nvEnCours) { await nvFait(S.nvEnCours); S.nvEnCours = null; }
+    return;
+  }
+  if (f.id === 'siteForm') {
+    const fd = new FormData(f), url = String(fd.get('url') || '').trim();
+    if (!/^https?:\/\//.test(url)) { toast('Adresse en http:// ou https:// seulement.'); return; }
+    const l = (S.cfg.veille || []).slice(); l.push({ id: newId(), nom: String(fd.get('nom') || '').trim() || url, url, matiere: String(fd.get('matiere') || 'autre'), mode: fd.get('rendu') ? 'rendu' : 'page' });
+    closeSheet(); await saveCfg({ veille: l }); $('#setForm').dataset.filled = ''; render(); toast('Suivi. Premier passage : Vanna note l’état du site, les nouveautés viendront ensuite.');
+    veilleSites(true);
+    return;
+  }
+  if (f.id === 'lessonForm') {
+    const fd = new FormData(f), id = f.dataset.id || newId(), old = S.lessons.find(l => l.id === id);
+    const base = old ? Object.assign({}, old) : Object.assign(P.newLesson('autre', '', '', S.D), { stage: 1, nextDue: S.D, createdAt: nowISO() });
+    base.subject = fd.get('subject'); base.chapter = String(fd.get('chapter') || '').trim(); base.part = String(fd.get('part') || '').trim();
+    base.learnedOn = fd.get('learnedOn') || S.D;
+    if (old) { base.nextDue = fd.get('nextDue') || null; base.stage = +fd.get('stage') || 0; base.status = 'active'; }
+    delete base.id;
+    closeSheet(); await write('lessons/' + id, 'set', base); toast('Enregistré.');
+  }
+});
+$('#capText').addEventListener('input', autosize);
+$('#capText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#capForm').requestSubmit(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+$('#mic').addEventListener('click', () => {
+  const d = S.dict; if (!d) return;
+  if (d.active()) { d.stop(); return; }
+  d.start().catch(e => { if (e && e.code === 'not_granted') $('#mic').hidden = true; else if (e && e.code !== 'stopped' && e.code !== 'dismissed') toast('Dictée indisponible pour le moment.'); });
+});
+
+/* ---------- navigation ---------- */
+const VIEWS = ['aujourdhui', 'echeances', 'cours', 'revisions', 'reglages'];
+function route() {
+  const h = (location.hash || '').slice(1);
+  S.view = VIEWS.indexOf(h) >= 0 ? h : 'aujourdhui';
+  document.querySelectorAll('[data-view]').forEach(s => { s.hidden = s.id !== 'v-' + S.view; });
+  document.querySelectorAll('[data-tab]').forEach(a => { if (a.dataset.tab === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (S.view === 'reglages') $('#setForm').dataset.filled = '';
+  draw();
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- branchement aux capacités ---------- */
+function watchEvents() {
+  if (!S.mcp) { S.ev = 'off'; computeLocal(); render(); return; }
+  if (S.unwatch) S.unwatch();
+  const input = { calendarId: 'primary', startTime: S.D + 'T00:00:00', endTime: P.addDays(S.D, 15) + 'T00:00:00', orderBy: 'startTime', pageSize: 150 };
+  S.evInput = input;
+  setTimeout(() => { if (S.ev === 'wait') { S.ev = 'slow'; computeLocal(); render(); } }, 8000);
+  S.unwatch = S.mcp.watchTool(CAL, 'list_events', input, e => {
+    if (e.type === 'data') { const p = (e.result && e.result.payload) || {}; S.events = (p.events || []).map(x => P.normalizeEvent(x, 'primary')); S.ev = 'ok'; }
+    else {
+      const c = e.error && e.error.code;
+      if (['approval_required', 'not_in_manifest', 'consent_required', 'not_granted'].indexOf(c) >= 0) { S.ev = 'needs'; S.events = []; }
+      else if (c === 'needs_reauth') { S.ev = 'reauth'; S.events = []; }
+      else if (c === 'server_not_connected' || c === 'blocked_by_policy' || c === 'capability_disabled' || c === 'bad_request') { S.ev = 'off'; S.events = []; }
+      else S.ev = S.events.length ? 'ok' : 'off';
+    }
+    computeLocal(); render();
+  }, { cache: { staleTime: 10 * 60 * 1000, gcTime: 24 * 3600 * 1000 } });
+}
+async function allowCal() {
+  if (APP) { window.VannaNatif.demanderAgenda(); return; }
+  try { const r = await S.mcp.callTool(CAL, 'list_events', S.evInput); S.events = (((r && r.payload) || {}).events || []).map(x => P.normalizeEvent(x, 'primary')); S.ev = 'ok'; watchEvents(); }
+  catch (e) { toast(e && e.code === 'needs_reauth' ? 'Reconnecte Google Agenda dans les réglages de claude.ai.' : 'Agenda toujours inaccessible (' + ((e && e.code) || 'erreur') + ').'); }
+  computeLocal(); render();
+}
+function watchPlan(done, fail) {
+  if (S.unPlan) S.unPlan();
+  const D = S.D;
+  S.unPlan = S.db.doc('plans/' + D).onSnapshot(s => { if (D !== S.D) return; S.plan = s.exists ? s.data() : null; if (S.plan) S.local = null; if (!s.metadata.fromCache && done) done('plan'); if (!S.plan) computeLocal(); render(); if (S.plan && S.pulledFor !== D) { S.pulledFor = D; pullDone(true); } }, fail ? fail('plan') : () => {});
+}
+function checkDay() {
+  const today = P.parisNow().date;
+  if (today === S.D || !S.db) return;
+  S.D = today; S.plan = null; S.local = null; S.j0open = false; S.ev = 'wait';
+  watchPlan(null, null); watchEvents(); render();
+}
+// Renommages décidés avec Vassil (22 novembre) : « Probabilités » (titre du poly) devient « Espaces probabilisés »,
+// pour ne pas répéter le nom du thème. Appliqué au chapitre, à ses séances, aux programmes, et aux plans en attente.
+const RENOMMAGES = [{ s: 'maths', de: 'Probabilités', vers: 'Espaces probabilisés', cle: 'vanna.renom.proba' }];
+async function renommagesAuto() {
+  if (S.renomEnCours || !S.ready) return; S.renomEnCours = true;
+  try {
+    for (const r of RENOMMAGES) {
+      let fait = ''; try { fait = localStorage.getItem(r.cle) || ''; } catch (e) { }
+      if (fait) continue;
+      for (const x of S.inbox.filter(x => x.k === 'plans' && x.status === 'new' && (x.chapitres || []).some(c => (c.subject || x.subject) === r.s && c.chapitre === r.de)))
+        await write('inbox/' + x.id, 'update', { chapitres: x.chapitres.map(c => (c.subject || x.subject) === r.s && c.chapitre === r.de ? Object.assign({}, c, { chapitre: r.vers }) : c) });
+      const c = S.chapters.find(c => c.subject === r.s && c.title === r.de);
+      if (!c && !S.lessons.some(l => l.subject === r.s && l.chapter === r.de)) continue;
+      if (c) await write('chapters/' + c.id, 'update', { title: r.vers, updatedAt: nowISO() });
+      for (const l of S.lessons.filter(l => l.subject === r.s && l.chapter === r.de)) await write('lessons/' + l.id, 'update', { chapter: r.vers });
+      for (const it of S.items.filter(i => (i.chapters || []).indexOf(r.de) >= 0)) await write('items/' + it.id, 'update', { chapters: it.chapters.map(x => x === r.de ? r.vers : x) });
+      const cur = Object.assign({}, (S.cfgDoc || {}).current || {}); if (cur[r.s] === r.de) { cur[r.s] = r.vers; await saveCfg({ current: cur }); }
+      try { localStorage.setItem(r.cle, nowISO()); } catch (e) { }
+    }
+  } finally { S.renomEnCours = false; }
+}
+function subscribe() {
+  const db = S.db;
+  const t = setTimeout(() => { if (!S.ready) { S.slow = true; render(); } }, 10000);
+  const done = k => { if (S.loaded[k]) return; S.loaded[k] = true; if (Object.keys(S.loaded).every(x => S.loaded[x])) { S.ready = true; S.slow = false; clearTimeout(t); computeLocal(); } };
+  const fail = k => e => { console.warn(k, e); done(k); render(); };
+  db.doc('cfg/main').onSnapshot(s => { S.cfgDoc = s.exists ? s.data() : null; S.cfg = P.withDefaults(S.cfgDoc || {}); S.cfgStamp = (S.cfgDoc && S.cfgDoc.updatedAt) || String(Date.now()); if (!s.metadata.fromCache) done('cfg'); if (!S.plan) { S.local = null; computeLocal(); } render(); }, fail('cfg'));
+  db.collection('items').onSnapshot(q => { S.items = q.docs.map(d => Object.assign({ id: d.id }, d.data())); if (!q.metadata.fromCache) done('items'); if (!S.plan) { S.local = null; computeLocal(); } render(); }, fail('items'));
+  db.collection('lessons').onSnapshot(q => { S.lessons = q.docs.map(d => Object.assign({ id: d.id }, d.data())); if (!q.metadata.fromCache) done('lessons'); render(); }, fail('lessons'));
+  db.collection('errors').onSnapshot(q => { S.errors = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => {});
+  db.collection('chapters').onSnapshot(q => { S.chapters = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); renommagesAuto(); }, () => {});
+  db.collection('inbox').onSnapshot(q => { S.inbox = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); renommagesAuto(); }, () => {});
+  watchPlan(done, fail);
+  db.collection('log').orderBy('at', 'desc').limit(5).onSnapshot(q => { S.logs = q.docs.map(d => d.data()).filter(x => x && x.label); render(); }, () => {});
+}
+route();
+(async () => {
+  if (window.__vannaTest) window.__vannaTest(S);
+  if (!window.claude || typeof window.claude.use !== 'function') { S.noDb = true; render(); return; }
+  const [db, mcp, sample, dict, user] = await Promise.all(['db', 'mcp', 'sample', 'dictation', 'user'].map(n => window.claude.use(n).catch(() => null)));
+  S.db = db; S.mcp = mcp; S.sample = sample; S.dict = dict; S.user = user;
+  if (!db) { S.noDb = true; render(); return; }
+  subscribe();
+  watchEvents();
+  if (dict) {
+    $('#mic').hidden = false;
+    dict.onFinal(({ text }) => { const t = $('#capText'); t.value = t.value ? t.value + text : text.replace(/^\s+/, ''); autosize(); $('#partial').textContent = ''; });
+    dict.onPartial(({ text }) => { $('#partial').textContent = text; });
+    dict.onState(({ state, reason }) => { $('#mic').classList.toggle('on', state !== 'idle'); if (state === 'idle') $('#partial').textContent = ''; if (state === 'idle' && reason === 'unavailable') $('#mic').hidden = true; });
+  }
+  if (APP) {
+    const lirePartage = () => {
+      const t = window.VannaNatif.partage(); if (t) { $('#capText').value = t; autosize(); setTimeout(() => capture(t), 300); }
+      let p = null; try { p = JSON.parse(window.VannaNatif.partagePdf() || 'null'); } catch (e) { p = null; }
+      if (p && p.id) { location.hash = '#cours'; setTimeout(() => lirePdf(p, null), 400); }
+    };
+    setTimeout(() => veilleSites(false), 4000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => veilleSites(false), 2000); });
+    window.__vannaConnecte = () => { $('#setForm').dataset.filled = ''; render(); toast('Connecté : Vanna pourra lire les PDF de programmes.'); };
+    window.__vannaPdf = (id, nom) => { const c = S.pdfCible; S.pdfCible = null; lirePdf({ id, nom }, c); };
+    window.__vannaPartage = lirePartage;
+    setTimeout(lirePartage, 600);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDay(); render(); pullDone(true); } });
+  setInterval(() => { checkDay(); render(); pullDone(); }, 60000);
+})();
+}
+</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
