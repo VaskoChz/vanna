@@ -81,6 +81,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#111110}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:center;cursor:pointer}
 .row .d{font-variant-numeric:tabular-nums;line-height:1.15}.row .d b{display:block;font-size:19px;font-weight:600}.row .d span{font-size:12px;color:var(--mute)}
+.row .d b small{font-size:12px;font-weight:600;vertical-align:super;line-height:0}.row .d b.mot{font-size:15px}.row .d b.pts{font-size:14px;letter-spacing:2px;font-weight:400}
 .row .ti{font-weight:500}.row .su{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .kind{font-size:12px;font-weight:600;padding:1px 7px;border-radius:5px;background:var(--plane);color:var(--ink)}
 .cd{font-size:13px;color:var(--mute);white-space:nowrap;text-align:right}
@@ -135,6 +136,7 @@ nav.tabs a[aria-current=page]{color:var(--ink);font-weight:600}
 .dt{width:8px;height:8px;border-radius:50%;background:var(--c,var(--ink))}
 .st{margin-top:auto;height:5px;width:100%;background:color-mix(in srgb,var(--c) 30%,transparent)}.st.f{background:var(--c)}.st.a{border-radius:3px 0 0 3px}.st.z{border-radius:0 3px 3px 0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.chip{padding:8px 12px;border-radius:12px;background:var(--plane);font-size:14px;line-height:1.25}.chip b{display:block;font-size:18px}
+h4.bq{margin:16px 0 4px;font-size:15px;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.stats div{background:var(--plane);border-radius:12px;padding:10px 12px;font-size:14px}.stats b{display:block;font-size:20px}
 textarea.f{min-height:70px;resize:vertical}
 .pp{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--concrete);background:transparent;margin:6px 6px 0 0;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
@@ -180,6 +182,42 @@ html.web [data-act=pdfJoindre]{display:none}
 .lim{margin:8px 0 0;font-size:14px;color:var(--doux)}.lim.urgent{color:var(--warn);font-weight:600}
 .hors-titre{list-style:none;margin:14px 0 2px;color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .blk.hors{opacity:.62}.blk.hors .t span{margin-top:3px}
+
+/* ---------- écran du soir (2.11) ---------- */
+details.sec{border-top:1px solid var(--rule)}details.sec:last-child{border-bottom:1px solid var(--rule)}
+details.sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;font-size:18px;font-weight:600;cursor:pointer}
+details.sec>summary::-webkit-details-marker{display:none}details.sec[open]>summary .chev{transform:rotate(90deg)}
+details.sec .secc{padding:0 0 16px}details.sec .secc h3{font-size:16px;margin:16px 0 6px}
+.h2b{font-size:18px;margin:18px 0 8px}
+.leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--mute);margin:0 0 4px}
+.leg .tg,.leg .dt{flex:none}.leg .st.lg{display:inline-block;width:28px;margin:0;border-radius:3px}
+.prog{margin:-6px 0 12px;font-size:14px;color:var(--doux)}
+.prog .barre{height:4px;margin-top:6px;border-radius:2px;background:var(--plane2);overflow:hidden}
+.prog .barre i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.actions.tete{margin:0 0 14px}.actions.tete .btn.primary{flex:1 1 auto}
+.nvline{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;margin:0 0 12px;border:0;border-radius:var(--r-lg);background:var(--plane2);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.nvline .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}.nvline b{font-size:15px;color:var(--doux)}.nvline .tx span{font-size:13px;color:var(--mute)}
+.vu{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:0 0 12px;border-radius:var(--r-lg);background:var(--plane2);border-left:3px solid var(--accent)}
+.vu b{font-size:15px}.vu>span{font-size:13px;color:var(--mute)}.vu .actions{margin-top:6px}
+.j0form{background:transparent;padding:0;margin-top:4px}
+.j0card{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--plane2)}
+.j0card[hidden]{display:none}
+.j0tete{display:flex;align-items:center;gap:8px;min-height:36px;font-size:16px}
+.j0card input[type=text]{width:100%}
+.j0card .j0parts{margin:0}
+.faits{list-style:none;margin:0 0 10px}.faits button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--plane);color:var(--mute);font:inherit;font-size:14px;cursor:pointer}
+.faits .lien{color:var(--doux);text-decoration:underline;text-underline-offset:3px}
+.toast{display:flex;align-items:center;justify-content:space-between;gap:12px;width:max-content;max-width:min(460px,calc(100% - 32px))}.toast[hidden]{display:none}.toast span{flex:1 1 auto;min-width:0}
+.toast .tact{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.menu{display:grid;gap:4px}.menu .btn{justify-content:flex-start}.menu .fine{margin:0 0 10px 4px}
+.focus{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;padding:calc(56px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.focus[hidden]{display:none}
+.focus .fx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:48px;height:48px;border-radius:24px;border:0;background:var(--plane);color:var(--ink);font-size:26px;cursor:pointer}
+.focus .k{margin:0;color:var(--mute);font-size:14px}.focus h2{margin:4px 0 0;font-size:30px;line-height:1.15}
+.focus .tps{display:flex;flex-direction:column;gap:2px;margin:14px 0 0}.focus .tps b{font-size:44px;font-variant-numeric:tabular-nums;color:var(--accent)}.focus .tps span{color:var(--mute)}
+.focus .detail{color:var(--mute);font-size:15px}.focus .fl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.focus .fl li{padding:10px 12px;border-radius:10px;background:var(--plane)}
+.focus .fz{flex:1 1 auto}.focus .fb{display:grid;gap:10px}.focus .fb .btn{min-height:56px;font-size:17px}
+.focus .fe{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;min-height:44px}
 
 /* ---------- Braise (2.8) ---------- */
 .top{align-items:center;padding-top:18px}
@@ -236,21 +274,22 @@ nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;pa
   <section id="v-aujourdhui" data-view>
     <h1 id="dayTitle">Aujourd’hui</h1>
     <p class="sub" id="daySub">Chargement de ton plan…</p>
+    <div id="dayProg"></div>
+    <div class="actions tete" id="dayActions"></div>
     <div id="nouveautes"></div>
+    <div id="vuCard"></div>
     <div id="dayBanner"></div>
     <ul class="notes" id="dayNotes"></ul>
     <ol class="timeline" id="timeline"><li class="skel"></li><li class="skel"></li><li class="skel"></li></ol>
-    <div class="actions" id="dayActions"></div>
     <div id="tomorrow"></div>
     <p class="fine" id="planSource"></p>
   </section>
 
   <section id="v-echeances" data-view hidden>
     <h1>Échéances</h1>
-    <p class="sub">Les semaines qui viennent. Touche un jour pour voir son détail, une ligne pour la modifier.</p>
+    <p class="sub">Ce qui arrive, puis le calendrier. Touche une ligne pour la modifier, un jour pour son détail.</p>
     <div class="band" id="concours"></div>
     <div id="echList"></div>
-    <div class="actions"><button class="btn primary" data-act="newItem">Ajouter une échéance</button></div>
   </section>
 
   <section id="v-cours" data-view hidden>
@@ -302,6 +341,7 @@ nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;pa
 
 <div class="sheet" id="sheet" hidden><div class="card" id="sheetCard" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="focus" id="focus" hidden></div>
 
 <script src="web.js"></script>
 <script src="planner.js"></script>
@@ -331,7 +371,12 @@ const WEB = !!window.VANNA_WEB;
 
 /* ---------- petites aides ---------- */
 let toastT = null;
-function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 3200); }
+function toast(msg, ms, action) {
+  const t = $('#toast'); t.innerHTML = '';
+  const sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tact'; b.textContent = action.label; b.onclick = () => { t.hidden = true; clearTimeout(toastT); action.fn(); }; t.appendChild(b); }
+  t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || (action ? 6000 : 3200));
+}
 function subj(s) { return S.cfg.subjects[s] || S.cfg.subjects.autre; }
 function sw(s) { return '<span class="sw" style="--c:' + esc(subj(s).color) + '"></span>'; }
 function dLabel(d) { return P.fmtDay(d); }
@@ -355,6 +400,7 @@ function draw() {
   if (S.view === 'revisions') drawRev();
   if (S.view === 'cours') drawCours();
   if (S.view === 'reglages') drawSet();
+  if (S.focus) drawFocus();
 }
 const SUBJS = () => Object.keys(S.cfg.subjects);
 function subjSelect(name, v) { return '<select name="' + name + '">' + opt(SUBJS().map(k => [k, S.cfg.subjects[k].label]), v || 'autre') + '</select>'; }
@@ -383,7 +429,7 @@ function drawToday() {
   banner.innerHTML = '';
   if (S.noDb) {
     $('#daySub').textContent = APP ? 'Les données de l’appli sont illisibles : redémarre Vanna.' : 'Ouvre Vanna depuis claude.ai (connecté à ton compte) pour retrouver ton plan et tes données.';
-    tl.innerHTML = ''; notes.innerHTML = ''; acts.innerHTML = ''; return;
+    tl.innerHTML = ''; notes.innerHTML = ''; acts.innerHTML = ''; $('#dayProg').innerHTML = ''; return;
   }
   if (!plan) {
     $('#daySub').textContent = S.slow ? 'Tes données mettent du temps à arriver…' : 'Chargement de ton plan…';
@@ -399,11 +445,15 @@ function drawToday() {
   const work = vue.blocks.filter(b => b.kind !== 'pause' && !b.hors);
   const win = (plan.free && plan.free.length ? plan.free : plan.windows || []);
   $('#daySub').textContent = work.length
-    ? (win.length ? win.map(w => w[0] + ' → ' + w[1]).join(' · ') + ' · ' : '') + P.fmtDur(vue.minutes || 0) + ' de travail prévu' + (vue.marge >= 15 ? ' · marge ' + P.fmtDur(vue.marge) : '')
+    ? (win.length ? win.map(w => w[0] + ' → ' + w[1]).join(' · ') + ' · ' : '') + P.fmtDur(vue.minutes || 0) + ' prévues' + (vue.marge >= 15 ? ' · ' + P.fmtDur(vue.marge) + ' de temps libre' : '')
     : 'Rien de prévu dans tes créneaux aujourd’hui.';
+  // Où tu en es : tâches faites et temps réellement travaillé.
+  const faites = work.filter(b => b.done), minFaites = faites.reduce((a, b) => a + (b.reel != null ? b.reel : b.minutes), 0);
+  $('#dayProg').innerHTML = work.length ? '<div class="prog"><span>' + (faites.length ? faites.length + ' sur ' + work.length + ' faites · ' + P.fmtDur(minFaites) + ' de travail' : work.length + (work.length > 1 ? ' tâches' : ' tâche') + (evening ? ' ce soir' : ' aujourd’hui')) + '</span><div class="barre"><i style="width:' + Math.round(100 * faites.length / work.length) + '%"></i></div></div>' : '';
   if (plan.source === 'local') banner.innerHTML = '<div class="banner"><span>Plan calculé à l’instant, pas encore enregistré.</span><button class="btn small primary" data-act="validate">Valider ce plan</button></div>';
   else if (!APP && plan.calSynced === false && S.cfg.calendar.enabled !== false && S.mcp) banner.innerHTML = '<div class="banner"><span>Ces créneaux ne sont pas encore dans ton agenda.</span><button class="btn small primary" data-act="sendCal">Envoyer à l’agenda</button></div>';
-  if (P.weekday(S.D) === 7) banner.innerHTML += '<div class="banner"><span>C’est dimanche : 10 minutes pour faire le bilan de ta semaine.</span><button class="btn small primary" data-act="bilan">Faire le bilan</button></div>';
+  if (plan.minimal && isToday) banner.innerHTML += '<div class="banner"><span>Plan minimal ce soir : seulement l’indispensable.</span><button class="btn small" data-act="complet">Revenir au plan complet</button></div>';
+  if (P.weekday(S.D) === 7) banner.innerHTML += '<div class="banner"><span>C’est dimanche : 3 questions pour faire le bilan de ta semaine.</span><button class="btn small primary" data-act="bilan">Faire le bilan</button></div>';
   if (S.ev === 'needs') banner.innerHTML += '<div class="banner"><span>Vanna a besoin de lire ton agenda pour voir tes colles.</span><button class="btn small" data-act="allowCal">Autoriser l’agenda</button></div>';
   if (S.ev === 'reauth') banner.innerHTML += '<div class="banner"><span>Google Agenda est déconnecté : reconnecte-le dans les réglages de claude.ai (Connecteurs).</span></div>';
   notes.innerHTML = (plan.notes || []).map(n => '<li' + (/^En retard|^À rendre aujourd/.test(n) ? ' class="warn"' : '') + '>' + esc(n) + '</li>').join('');
@@ -415,13 +465,28 @@ function drawToday() {
     if (ap) { e.depasse = ap.depasse; e.limite = ap.limite; e.limitePour = ap.limitePour; e.fin = P.fmtHM(nm); }
     return e;
   };
+  S.moi = monCompte();
+  const rendre = b => b.kind === 'pause' ? '<li class="pause' + (b.long ? ' vraie' : '') + '">' + (b.long ? 'vraie pause ' + b.minutes + ' min : lève-toi, mange un truc' : 'pause ' + b.minutes + ' min') + '</li>' : blockHTML(b, b.id === hiId, etat(b));
+  // Les tâches déjà faites se replient : la tâche en cours reste en haut de l'écran.
+  const liste = vue.blocks.filter(b => !b.hors), iPrem = liste.findIndex(b => b.kind !== 'pause' && !b.done);
+  const avant = iPrem < 0 ? liste : liste.slice(0, iPrem), apres = iPrem < 0 ? [] : liste.slice(iPrem), faitsAvant = avant.filter(b => b.kind !== 'pause');
+  let html = '';
+  if (faitsAvant.length >= 2 && !S.voirFaits) {
+    const m = faitsAvant.reduce((a, b) => a + (b.reel != null ? b.reel : b.minutes), 0);
+    html += '<li class="faits"><button type="button" data-act="voirFaits"><span>✓ ' + faitsAvant.length + ' faites · ' + P.fmtDur(m) + '</span><span class="lien">afficher</span></button></li>';
+  } else {
+    html += avant.map(rendre).join('');
+    if (faitsAvant.length >= 2) html += '<li class="faits"><button type="button" data-act="voirFaits"><span></span><span class="lien">masquer les tâches faites</span></button></li>';
+  }
+  html += apres.map(rendre).join('');
+  if (liste.length && iPrem < 0) html += '<li class="empty">Tout est fait pour ' + (evening ? 'ce soir' : 'aujourd’hui') + '.</li>';
   const hors = vue.blocks.filter(b => b.hors);
-  tl.innerHTML = (vue.blocks.filter(b => !b.hors).map(b => b.kind === 'pause' ? '<li class="pause' + (b.long ? ' vraie' : '') + '">' + (b.long ? 'vraie pause ' + b.minutes + ' min : lève-toi, mange un truc' : 'pause ' + b.minutes + ' min') + '</li>' : blockHTML(b, b.id === hiId, etat(b))).join('') ||
-    '<li class="empty">Aucun créneau. Profite, ou ajuste tes horaires du jour.</li>') +
+  tl.innerHTML = (html || '<li class="empty">Aucun créneau. Profite, ou ajuste tes horaires du jour.</li>') +
     (hors.length ? '<li class="hors-titre">Ne rentre plus ce soir</li>' + hors.map(b => blockHTML(b, false, null)).join('') : '');
-  acts.innerHTML = '<button class="btn" data-act="replan">Recalculer à partir de maintenant</button>' +
-    (plan.minimal ? '<button class="btn" data-act="complet">Revenir au plan complet</button>' : '<button class="btn" data-act="minimal">Plan minimal ce soir</button>') +
-    '<button class="btn" data-act="hours">Mes horaires aujourd’hui</button>';
+  // « Je commence » : la suite repart de maintenant ; le reste dans « Plus ».
+  acts.innerHTML = (isToday && work.some(b => !b.done) ? '<button class="btn primary" data-act="replan">' + (faites.length ? 'Je reprends' : 'Je commence') + '</button>' : '') +
+    '<button class="btn" data-act="menuSoir">Plus…</button>';
+  drawVuCard();
   drawTomorrow();
   const src = $('#planSource');
   const nCal = Object.keys(plan.cal || {}).length;
@@ -434,7 +499,8 @@ function blockHTML(b, hi, etat) {
   const open = !!S.open[b.id];
   const nL = (b.lessons || []).length, nE = (b.errors || []).length;
   const duree = b.done && b.reel != null && Math.abs(b.reel - b.minutes) >= 5 ? b.reel + ' min (prévu ' + b.minutes + ')' : b.minutes + ' min';
-  const meta = '<div class="meta">' + (s ? sw(b.subject) + esc(s.label) + ' · ' : '') + duree + (b.pasFini ? ' · <span class="pf">pas fini</span>' : '') +
+  const par = b.done && b.doneBy && b.doneBy !== S.moi ? ' · coché par ' + esc(prenom(b.doneBy)) + (b.doneAt ? ' à ' + esc(heureDe(b.doneAt)) : '') : '';
+  const meta = '<div class="meta">' + (s ? sw(b.subject) + esc(s.label) + ' · ' : '') + duree + (b.pasFini ? ' · <span class="pf">pas fini</span>' : '') + par +
     (etat && etat.depasse ? ' · <span class="dep">+' + etat.depasse + ' min</span>' : etat && etat.enCours && !b.done ? ' · <span class="dep doux">en cours</span>' : '') + '</div>';
   let extra = '';
   if (etat && etat.enCours && etat.limite && etat.depasse) {
@@ -443,9 +509,9 @@ function blockHTML(b, hi, etat) {
       ? '<p class="lim">Tu peux continuer jusqu’à ' + esc(etat.limite) + '. Ensuite, passe à la suite pour garder : ' + esc(pour) + '.</p>'
       : '<p class="lim urgent">Passe à la suite maintenant : sinon tu n’auras plus le temps pour ' + esc(pour) + '.</p>';
   }
-  if (etat && etat.enCours && !b.done) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="pasFini">Pas fini, je passe à la suite</button></div>';
+  if (etat && etat.enCours && !b.done) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="focus">Plein écran</button><button class="btn small" data-act="pasFini">Pas fini, je passe à la suite</button></div>';
   if (open && (b.kind === 'j0' || b.kind === 'sr' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro') && nL) {
-    extra = '<ul class="lessons">' + b.lessons.map(l => {
+    extra += '<ul class="lessons">' + b.lessons.map(l => {
       const L = S.lessons.find(x => x.id === l.id);
       const did = L && L.lastDone === S.D, last = did && L.history && L.history[L.history.length - 1];
       return '<li>' + sw(l.subject) + '<span class="lab">' + esc(l.label) + '</span><span class="stage">' + esc(l.stage) + '</span>' +
@@ -454,10 +520,10 @@ function blockHTML(b, hi, etat) {
     }).join('') + '</ul>';
   }
   if (open && b.kind === 'err' && nE) {
-    extra = '<ul class="lessons">' + b.errors.map(e => '<li>' + sw(e.subject) + '<span class="lab"><b>' + esc(e.label) + '</b>' + (e.fix ? '<br><span class="fine" style="margin:0">' + esc(e.fix) + '</span>' : '') + '</span></li>').join('') + '</ul>';
+    extra += '<ul class="lessons">' + b.errors.map(e => '<li>' + sw(e.subject) + '<span class="lab"><b>' + esc(e.label) + '</b>' + (e.fix ? '<br><span class="fine" style="margin:0">' + esc(e.fix) + '</span>' : '') + '</span></li>').join('') + '</ul>';
   }
   const firstJ0 = (currentPlan() || { blocks: [] }).blocks.find(x => x.kind === 'j0');
-  if (open && b.kind === 'j0' && firstJ0 && firstJ0.id === b.id) extra += S.j0open ? j0Form() : '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="j0open">+ Vu en cours aujourd’hui</button></div>';
+  if (open && b.kind === 'j0' && firstJ0 && firstJ0.id === b.id) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="vuOuvrir">Noter ce que j’ai vu en cours</button></div>';
   if (open && (b.kind === 'td' || b.kind === 'ds' || b.kind === 'colle')) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="errNew" data-s="' + esc(b.subject || '') + '">+ Noter une erreur</button></div>';
   const pg = open ? progDuBloc(b) : null;
   if (pg) { const ch = (pg.x && pg.x.chapters) || [];
@@ -477,14 +543,102 @@ function j0Parts(s) {
 }
 function j0Form() {
   const subs = S.cfg.srSubjects.concat(['anglais', 'francais']).filter((v, i, a) => a.indexOf(v) === i);
-  const wd = P.weekday(S.D), info = P.dayInfo(S.D, S.cfg);
-  const todays = info.cours ? P.classesOn(wd, S.cfg).map(c => c.s) : [];
-  return '<div class="j0form" id="j0form"><b>Qu’as-tu vu en cours aujourd’hui ?</b>' + subs.map(s =>
-    '<div class="j0row"><label>' + '<input type="checkbox" data-s="' + s + '"' + (todays.indexOf(s) >= 0 ? ' checked' : '') + '>' + sw(s) + esc(subj(s).label) + '</label>' +
-    '<input type="text" data-ch="' + s + '" placeholder="Chapitre" value="' + esc((S.cfg.current || {})[s] || '') + '">' +
-    '<input type="text" class="pt" data-pt="' + s + '" placeholder="Partie (facultatif)">' + j0Parts(s) + '</div>').join('') +
-    '<div class="actions" style="margin:4px 0 0"><button class="btn small primary" data-act="j0save">Enregistrer</button><button class="btn small ghost" data-act="j0close">Fermer</button></div></div>';
+  const v = vuDuJour(), todays = (v ? v.subs : []).filter(x => subs.indexOf(x) >= 0);
+  const carte = (x, on) => '<div class="j0card" data-card="' + x + '"' + (on ? '' : ' hidden') + '>' +
+    '<label class="j0tete"><input type="checkbox" data-s="' + x + '"' + (on ? ' checked' : '') + '>' + sw(x) + '<b>' + esc(subj(x).label) + '</b></label>' +
+    '<input type="text" data-ch="' + x + '" list="ch-' + x + '" placeholder="Chapitre" value="' + esc((S.cfg.current || {})[x] || '') + '">' +
+    '<datalist id="ch-' + x + '">' + chapsOf(x).map(c => '<option value="' + esc(c.title) + '">').join('') + '</datalist>' +
+    j0Parts(x) + '<input type="text" class="pt" data-pt="' + x + '" placeholder="Autre partie (facultatif)"></div>';
+  const autres = subs.filter(x => todays.indexOf(x) < 0);
+  return '<div class="j0form" id="j0form">' + todays.map(x => carte(x, true)).join('') + autres.map(x => carte(x, false)).join('') +
+    (autres.length ? '<button type="button" class="btn small ghost" data-act="j0autres">+ Une autre matière</button>' : '') +
+    '<div class="actions"><button class="btn primary" data-act="j0save">Enregistrer</button><button class="btn ghost" data-act="close">Annuler</button></div></div>';
 }
+// Les matières du jour et l'heure de fin du dernier cours (jour de classe seulement).
+function vuDuJour() {
+  const info = P.dayInfo(S.D, S.cfg); if (!info.cours) return null;
+  const cl = P.classesOn(P.weekday(S.D), S.cfg); if (!cl.length) return null;
+  return { fin: cl.reduce((m, c) => ((c.end || c.start) > m ? (c.end || c.start) : m), '00:00'), subs: cl.map(c => c.s).filter((x, i, a) => a.indexOf(x) === i) };
+}
+function vuFait() {
+  const p = currentPlan(); if (p && p.date === S.D && p.vu) return true;
+  try { if (localStorage.getItem('vanna.vu.' + S.D)) return true; } catch (e) {}
+  return S.lessons.some(l => l.learnedOn === S.D && l.status !== 'reserve');
+}
+function drawVuCard() {
+  const el = $('#vuCard'); if (!el) return;
+  const v = vuDuJour();
+  if (!v || vuFait() || nowMin() < P.hm(v.fin)) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="vu"><b>Qu’as-tu vu en cours aujourd’hui ?</b><span>' + esc(v.subs.map(x => subj(x).label).join(', ')) + ' · une minute, et tes révisions se planifient toutes seules.</span>' +
+    '<div class="actions"><button class="btn small primary" data-act="vuOuvrir">Noter</button><button class="btn small ghost" data-act="vuRien">Rien de nouveau</button></div></div>';
+}
+async function marquerVu(etat) {
+  try { localStorage.setItem('vanna.vu.' + S.D, etat); } catch (e) {}
+  if (S.plan && S.plan.date === S.D && S.plan.vu !== etat) { S.plan.vu = etat; await write('plans/' + S.D, 'update', { vu: etat, updatedAt: nowISO() }); }
+  render();
+}
+function vuSheet() {
+  openSheet('<h3>Vu en cours aujourd’hui</h3><p class="fine" style="margin-top:0">Touche les parties vues. Chacune devient une séance, revue demain, dans 2 jours, dans 4 jours…</p>' + j0Form(), 'vu');
+}
+// Le menu du soir : ce qui sert moins souvent.
+function menuSoir() {
+  const plan = currentPlan();
+  openSheet('<h3>' + esc($('#dayTitle').textContent) + '</h3><div class="menu">' +
+    (plan && plan.minimal ? '<button class="btn" data-act="complet">Revenir au plan complet</button>' : '<button class="btn" data-act="minimal">Plan minimal ce soir</button><p class="fine">Seulement l’indispensable : colle, DS, DM, cours du jour raccourci.</p>') +
+    '<button class="btn" data-act="hours">Mes horaires aujourd’hui</button><p class="fine">Si tu commences plus tard ou finis plus tôt.</p>' +
+    (vuDuJour() ? '<button class="btn" data-act="vuOuvrir">Noter ce que j’ai vu en cours</button>' : '') +
+    '<button class="btn" data-act="bilan">Bilan de la semaine</button></div><div class="actions"><button class="btn ghost" data-act="close">Fermer</button></div>', 'menu');
+}
+// Qui est connecté sur cet appareil (pour « coché par Jeanne »).
+function monCompte() { const e = syncEtat(); return e && e.connecte && e.email ? String(e.email).toLowerCase() : null; }
+function prenom(mail) { const p = String(mail || '').split('@')[0].split(/[._\-+0-9]/)[0]; return p ? p[0].toUpperCase() + p.slice(1) : 'ta binôme'; }
+function heureDe(iso) { try { return P.parisNow(new Date(iso)).time; } catch (e) { return ''; } }
+function point(t) { t = String(t || ''); return /[.!?…]$/.test(t) ? t : t + '.'; }
+// Ajoute le type devant le titre (« DM 6 de maths »), sauf s'il y est déjà sous une forme ou une autre (DL3, DS 4, Colle…).
+function titreAvecType(i) {
+  const t = TYPES[i.type] || '', ti = String(i.title || '');
+  if (!t || ti.toLowerCase().indexOf(t.toLowerCase()) === 0 || /^(dm|dl|ds|dc|dtl|dst|ie|interro|colle|kh[oô]lle|devoir|tp|td)(?![a-zà-ÿ])/i.test(ti)) return ti;
+  return t + ' ' + ti;
+}
+function colleFinie(e) { const d = (e.start || '').slice(0, 10); if (d !== S.D) return d < S.D; return String(e.end || e.start || '').slice(11, 16) <= P.parisNow().time; }
+
+/* ---------- mode concentration ---------- */
+function drawFocus() {
+  const el = $('#focus'); if (!el) return;
+  if (!S.focus) { el.hidden = true; el.innerHTML = ''; return; }
+  const plan = currentPlan(); if (!plan) { finFocus(); return; }
+  const nm = nowMin(), cur = P.enCours(plan, nm), ap = cur ? P.apercu(plan, nm, S.cfgDoc || {}) : null;
+  let h = '<button type="button" class="fx" data-act="focusFin" aria-label="Fermer">×</button>';
+  if (!cur) {
+    const next = P.premiereAFaire(plan);
+    h += next ? '<div class="fz"><p class="k">Pause</p><h2>Reprise à ' + esc(next.start) + '</h2><p class="detail">Ensuite : ' + esc(next.title) + '.</p></div>' : '<div class="fz"><h2>Tout est fait pour ce soir.</h2></div>';
+  } else {
+    const s = cur.subject && cur.subject !== 'autre' ? subj(cur.subject) : null, depuis = nm - P.hm(cur.start), reste = P.hm(cur.end) - nm;
+    h += '<div class="fz"><p class="k">' + (s ? sw(cur.subject) + esc(s.label) + ' · ' : '') + 'depuis ' + esc(cur.start) + '</p><h2>' + esc(cur.title) + '</h2>' +
+      '<p class="tps"><b>' + esc(P.fmtDur(Math.max(0, depuis))) + '</b>' + (reste >= 0 ? '<span>encore ' + esc(P.fmtDur(reste)) + ', jusqu’à ' + esc(cur.end) + '</span>' : '<span class="dep">+' + (-reste) + ' min</span>') + '</p>' +
+      (ap && ap.limite ? (P.hm(ap.limite) > nm ? '<p class="lim">Tu peux continuer jusqu’à ' + esc(ap.limite) + '.</p>' : '<p class="lim urgent">Passe à la suite maintenant : sinon tu n’auras plus le temps pour ' + esc((ap.limitePour || []).join(', ')) + '.</p>') : '') +
+      (cur.detail ? '<p class="detail">' + esc(cur.detail) + '</p>' : '') +
+      ((cur.lessons || []).length ? '<ul class="fl">' + cur.lessons.map(l => '<li>' + sw(l.subject) + esc(l.label) + '</li>').join('') + '</ul>' : '') +
+      ((cur.errors || []).length ? '<ul class="fl">' + cur.errors.map(e => '<li>' + sw(e.subject) + esc(e.label) + (e.fix ? '<br><span class="fine">' + esc(e.fix) + '</span>' : '') + '</li>').join('') + '</ul>' : '') +
+      '</div><div class="fb"><button type="button" class="btn primary" data-act="focusFait">Fait ✓</button><button type="button" class="btn" data-act="focusPasFini">Pas fini, je passe à la suite</button></div>';
+  }
+  h += '<label class="fe"><input type="checkbox" data-act="focusEcran"' + (S.ecran ? ' checked' : '') + '> Garder l’écran allumé</label>';
+  el.innerHTML = h; el.hidden = false;
+}
+function ouvrirFocus() { S.focus = true; clearInterval(S.focusT); S.focusT = setInterval(drawFocus, 15000); drawFocus(); }
+function finFocus() { S.focus = false; clearInterval(S.focusT); ecran(false); drawFocus(); }
+function ecran(on) {
+  S.ecran = !!on;
+  try {
+    if (APP && !WEB && window.VannaNatif && window.VannaNatif.ecranAllume) window.VannaNatif.ecranAllume(!!on);
+    else if (navigator.wakeLock) {
+      if (on && !S.wl) navigator.wakeLock.request('screen').then(l => { S.wl = l; l.addEventListener('release', () => { S.wl = null; }); }).catch(() => {});
+      if (!on && S.wl) { S.wl.release(); S.wl = null; }
+    }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.focus && S.ecran) ecran(true); });
+
 function drawTomorrow() {
   const T = P.addDays(S.D, 1), el = $('#tomorrow');
   const colles = S.events.filter(e => e.start && e.start.slice(0, 10) === T && P.isColle(e));
@@ -514,13 +668,13 @@ function drawEch() {
   const open = S.items.filter(i => !i.status || i.status === 'open');
   const cc = open.filter(i => i.type === 'concours' && (i.until || i.date) >= S.D).sort((a, b) => a.date < b.date ? -1 : 1);
   const nxt = t => open.filter(i => i.type === t && i.date && i.date >= S.D).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-  const colles = S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) >= S.D).sort((a, b) => a.start < b.start ? -1 : 1);
+  const colles = S.events.filter(e => P.isColle(e) && e.start && !colleFinie(e)).sort((a, b) => a.start < b.start ? -1 : 1);
   const chip = (lab, d, sub) => '<div class="chip">' + esc(lab) + '<b>' + (P.diffDays(S.D, d) === 0 ? 'aujourd’hui' : 'J-' + P.diffDays(S.D, d)) + '</b><span class="fine" style="margin:0">' + esc(sub) + '</span></div>';
   const ds = nxt('ds'), dm = nxt('dm'), co = colles[0];
   $('#concours').innerHTML = '<div class="chips">' + (ds ? chip('Prochain DS', ds.date, ds.title) : '') + (dm ? chip('Prochain rendu', dm.date, dm.title) : '') +
     (co ? chip('Prochaine colle', co.start.slice(0, 10), co.title.split(/\s[–—-]\s/)[0]) : '') + cc.slice(0, 2).map(c => chip(c.title, c.date, dLabel(c.date))).join('') + '</div>';
   const w0 = P.weekStart(S.D), last = open.reduce((m, i) => i.date && i.date > m && i.type !== 'concours' ? i.date : m, P.addDays(w0, 41));
-  const nW = Math.min(18, Math.max(6, Math.ceil((P.diffDays(w0, last) + 1) / 7)));
+  const nTout = Math.min(18, Math.max(6, Math.ceil((P.diffDays(w0, last) + 1) / 7))), nW = S.echPlus ? nTout : 5;
   const dms = open.filter(i => i.type === 'dm' && i.date);
   const mark = d => {
     let h = '';
@@ -550,11 +704,19 @@ function drawEch() {
     }
     fr += '</div>';
   }
-  let html = '<div class="frise">' + fr + '</div><p class="fine" style="margin:2px 0 0">DS, DM et IE en pastilles, colles en points, la barre d’un DM se remplit avec ton avancement. Touche un jour pour son détail.</p>';
+  // D'abord ce qui arrive (les 10 prochaines, colles comprises), puis le calendrier.
   const all = [];
   open.filter(i => i.type !== 'concours').forEach(i => all.push({ date: i.date || '9999', time: i.time || '', item: i }));
   all.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
-  html += '<details><summary>Toutes les échéances (' + all.length + ')</summary><ul class="list">' + all.map(r => rowHTML(r)).join('') + '</ul></details>';
+  const bientot = all.filter(r => r.date >= S.D && r.item.type !== 'prog');
+  colles.filter(e => e.start.slice(0, 10) <= P.addDays(S.D, 21)).forEach(e => bientot.push({ date: e.start.slice(0, 10), time: e.start.slice(11, 16), colle: e }));
+  bientot.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
+  let html = '<h2 class="h2b">Bientôt</h2>' + (bientot.length ? '<ul class="list">' + bientot.slice(0, 10).map(r => rowHTML(r)).join('') + '</ul>' : '<p class="empty">Rien dans les semaines qui viennent.</p>') +
+    '<div class="actions"><button class="btn primary" data-act="newItem">Ajouter une échéance</button></div>' +
+    (all.length > 10 ? '<details><summary>Toutes les échéances (' + all.length + ')</summary><ul class="list">' + all.map(r => rowHTML(r)).join('') + '</ul></details>' : '');
+  html += '<h2 class="h2b">Calendrier</h2><p class="leg"><span class="tg" style="--c:var(--mute)">DS</span> devoir surveillé <span class="tg" style="--c:var(--mute)">DM</span> à rendre <span class="tg" style="--c:var(--mute)">IE</span> interro <span class="dt" style="--c:var(--mute)"></span> colle <span class="tg" style="--c:var(--ink)">C</span> concours, inscription <span class="st f lg" style="--c:var(--mute)"></span> DM en cours : la barre se remplit avec ton avancement</p>' +
+    '<div class="frise">' + fr + '</div>' +
+    (nTout > 5 ? '<div class="actions"><button class="btn small" data-act="echPlus">' + (S.echPlus ? 'Moins de semaines' : 'Voir les semaines suivantes') + '</button></div>' : '');
   const done = S.items.filter(i => i.status === 'done' && i.updatedAt && (Date.now() - Date.parse(i.updatedAt)) < 21 * 864e5);
   if (done.length) html += '<details><summary>Terminé récemment (' + done.length + ')</summary><ul class="list">' + done.map(i => rowHTML(null, i)).join('') + '</ul></details>';
   $('#echList').innerHTML = html;
@@ -574,19 +736,24 @@ function rowHTML(r, it) {
 }
 
 /* ---------- révisions ---------- */
+function etapeHTML(l) {
+  const k = Math.min(l.stage || 0, S.cfg.sr.intervals.length - 1);
+  return k ? '<b>' + k + '<small>' + (k === 1 ? 're' : 'e') + '</small></b><span>révision</span>' : '<b class="mot">à chaud</b><span>le soir même</span>';
+}
 function drawRev() {
   const act = S.lessons.filter(l => !l.status || l.status === 'active');
   const due = act.filter(l => l.nextDue && l.nextDue <= S.D && l.lastDone !== S.D);
-  $('#revSub').textContent = act.length ? due.length + ' à revoir aujourd’hui · ' + act.length + ' séances suivies (J0, J+1, J+2, J+4, J+8, J+16, J+32, J+64)' : 'Aucune séance suivie pour l’instant. Le soir, note ce que tu as vu en cours : Vanna planifie les révisions J+1, J+2, J+4… tout seul.';
+  $('#revSub').textContent = act.length ? (due.length ? due.length + ' à revoir aujourd’hui' : 'Rien à revoir aujourd’hui') + ' · ' + act.length + ' séance' + (act.length > 1 ? 's' : '') + ' en cours de révision. Chaque séance revient le lendemain du cours, puis 2, 4, 8, 16, 32 et 64 jours après.' : 'Aucune séance pour l’instant. Le soir, note ce que tu as vu en cours : Vanna te la fera revoir le lendemain, puis 2 jours, 4 jours… après.';
   const res = S.lessons.filter(l => l.status === 'reserve').length;
   if (res) $('#revSub').textContent += ' · ' + res + ' en réserve (cours du début d’année, repris en préparant colles et DS)';
   const by = {};
   act.forEach(l => { (by[l.subject] = by[l.subject] || []).push(l); });
   $('#revList').innerHTML = Object.keys(by).map(s => '<h2>' + sw(s) + ' ' + esc(subj(s).label) + '</h2><ul class="list">' + by[s].sort((a, b) => (a.nextDue || '') < (b.nextDue || '') ? -1 : 1).map(l =>
-    '<li class="row" data-lesson="' + esc(l.id) + '"><div class="d"><b>' + esc(P.stageLabel(l, S.cfg)) + '</b><span>vu ' + esc(P.fmtDay(l.learnedOn).split(' ').slice(1).join(' ')) + '</span></div><div><div class="ti">' + esc(P.lessonLabel(l)) + '</div><div class="su">' + (l.lastDone ? 'revu ' + esc(P.relDay(S.D, l.lastDone)) : 'pas encore revu') + '</div></div><div class="cd' + (l.nextDue && l.nextDue <= S.D ? ' soon' : '') + '">' + (l.nextDue ? (l.nextDue <= S.D ? 'à revoir' : cdText(l.nextDue)) : '') + '</div></li>').join('') + '</ul>').join('');
+    '<li class="row" data-lesson="' + esc(l.id) + '"><div class="d">' + etapeHTML(l) + '</div><div><div class="ti">' + esc(P.lessonLabel(l)) + '</div><div class="su">vu en cours ' + esc(l.learnedOn ? P.relDay(S.D, l.learnedOn) : '') + ' · ' + (l.lastDone ? 'revu ' + esc(P.relDay(S.D, l.lastDone)) : 'pas encore revu') + '</div></div><div class="cd' + (l.nextDue && l.nextDue <= S.D ? ' soon' : '') + '">' + (l.nextDue ? (l.nextDue <= S.D ? 'à revoir' : cdText(l.nextDue)) : '') + '</div></li>').join('') + '</ul>').join('');
   const ea = S.errors.filter(e => !e.status || e.status === 'active').sort((a, b) => (a.nextDue || '') < (b.nextDue || '') ? -1 : 1);
-  $('#errList').innerHTML = ea.length ? '<ul class="list">' + ea.map(e => '<li class="row" data-act="errEdit" data-e="' + esc(e.id) + '"><div class="d"><b>' + (e.stage || 0) + '/3</b><span>' + esc(P.ERR_TYPES[e.type] || '') + '</span></div><div><div class="ti">' + sw(e.subject) + ' ' + esc(P.errorLabel(e)) + '</div><div class="su">' + esc(P.trunc(e.fix || e.chapter || '', 90)) + '</div></div><div class="cd' + (e.nextDue && e.nextDue <= S.D ? ' soon' : '') + '">' + (e.nextDue ? (e.nextDue <= S.D ? 'à refaire' : cdText(e.nextDue)) : '') + '</div></li>').join('') + '</ul>'
-    : '<p class="empty">Aucune erreur notée. Après un TD, un DS ou une colle, note chaque exercice raté : Vanna te le fera refaire à J+2, puis 7 et 21 jours plus tard.</p>';
+  $('#errList').innerHTML = ea.length ? '<ul class="list">' + ea.map(e => '<li class="row" data-act="errEdit" data-e="' + esc(e.id) + '"><div class="d"><b class="pts" aria-label="réussi ' + (e.stage || 0) + ' fois sur 3">' + '●●●'.slice(0, Math.min(3, e.stage || 0)) + '○○○'.slice(0, 3 - Math.min(3, e.stage || 0)) + '</b><span>' + esc(P.ERR_TYPES[e.type] || 'erreur') + '</span></div><div><div class="ti">' + sw(e.subject) + ' ' + esc(P.errorLabel(e)) + '</div><div class="su">' + esc(P.trunc(e.fix || e.chapter || '', 90)) + '</div></div><div class="cd' + (e.nextDue && e.nextDue <= S.D ? ' soon' : '') + '">' + (e.nextDue ? (e.nextDue <= S.D ? 'à refaire' : cdText(e.nextDue)) : '') + '</div></li>').join('') + '</ul>'
+    : '<p class="empty">Aucune erreur notée. Après un TD, un DS ou une colle, note chaque exercice raté : Vanna te le fera refaire sans aide dans 2 jours, puis 7 et 21 jours après chaque réussite.</p>';
+  if (ea.length) $('#errList').insertAdjacentHTML('afterbegin', '<p class="fine">Chaque exercice revient dans 2 jours, puis 7 et 21 jours après chaque réussite. ● = une réussite : il sort du cahier après 3.</p>');
 
 }
 
@@ -608,7 +775,8 @@ function drawSet() {
     numF('j0DefaultMin', 'Cours du jour (min)', c.j0DefaultMin) + numF('lpApres', 'Vraie pause après (min de travail)', (c.longPause || {}).afterMin || 110) + numF('lpMin', 'Durée de la vraie pause (min)', (c.longPause || {}).min || 25) +
     numF('cp.maths', 'Prépa colle de maths', c.collePrep.maths) + numF('cp.physique', 'Prépa colle de physique', c.collePrep.physique) +
     numF('cp.chimie', 'Prépa colle de chimie', c.collePrep.chimie) + numF('cp.anglais', 'Prépa colle d’anglais', c.collePrep.anglais) +
-    numF('srCap', 'Révisions espacées, maximum par jour', c.sr.capMin) + numF('blockMaxMin', 'Bloc le plus long (min)', c.blockMaxMin) + '</div>' +
+    numF('srCap', 'Révisions : au plus par soir (min)', c.sr.capMin) + '</div>';
+  const avance = '<h2>Avancé</h2><div class="two">' + numF('blockMaxMin', 'Tâche la plus longue d’un seul tenant (min)', c.blockMaxMin) + '</div>' +
     '<label class="field"><span>Rythme des révisions (jours après le cours)</span><input type="text" data-k="sr" value="' + esc(c.sr.intervals.join(', ')) + '"></label>';
   h += '<h2>Agenda</h2><label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calOn"' + (c.calendar.enabled !== false ? ' checked' : '') + '> Écrire mes créneaux dans l’agenda « Devoirs »</label>' +
     '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calRemOn"' + (c.calendar.reminders !== false ? ' checked' : '') + '> Rappels de Google Agenda pour ces créneaux</label>' +
@@ -621,15 +789,16 @@ function drawSet() {
     h += '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="recolor"' + (c.calendar.recolor !== false ? ' checked' : '') + '> Colorer le colloscope : le lycée en gris, les colles à part</label>';
     if (!WEB) {
     h += '<h2>Notifications</h2>' + ck('debutSoiree', 'Début de soirée', pr.debutSoiree) + ck('debut', 'Début de chaque créneau', pr.debut) + ck('fin', 'Fin de créneau : « Fini ? »', pr.fin) +
-      ck('bilan', 'Bilan de fin de soirée', pr.bilan) + ck('veille', 'Colles du lendemain', pr.veille) + ck('fait', 'Bouton « Fait ✓ » dans les notifications', pr.fait);
+      ck('bilan', 'Bilan de fin de soirée', pr.bilan) + ck('veille', 'Colles du lendemain', pr.veille) + ck('fait', 'Bouton « Fait ✓ » dans les notifications', pr.fait) +
+      ck('vuCours', '« Qu’as-tu vu en cours ? » les jours de cours', pr.vuCours !== false) + ck('semaine', 'Bilan de la semaine, le dimanche', pr.semaine !== false);
     const sites = c.veille || [];
     h += '<h2>Sites suivis</h2><p class="fine" style="margin-top:0">Vanna les ouvre depuis ton téléphone quand tu ouvres l’appli (au plus toutes les 3 h) et te signale ce qui a changé, avec les nouveaux PDF de programmes. Tes mails, ton cahier de prépa et ton reMarkable passent par la tâche du matin et de 17h.</p>' +
       (sites.length ? '<ul class="list">' + sites.map((x, k) => '<li class="row" style="cursor:default"><div class="d"><b style="font-size:14px">' + esc(subj(x.matiere || 'autre').label) + '</b></div><div><div class="ti">' + esc(x.nom) + '</div><div class="su">' + esc(x.mode === 'rss' ? 'flux RSS personnel' : P.trunc(x.url, 48)) + (x.mode === 'rendu' ? ' · page animée' : '') + (x.connexion ? (window.VannaNatif.connecte && window.VannaNatif.connecte(x.connexion) ? ' · connecté' : ' · pas connecté') : '') + '</div>' + (x.connexion ? '<button class="btn small" type="button" data-act="siteCnx" data-k="' + k + '" style="margin-top:6px">Se connecter</button>' : '') + '</div><button class="btn small ghost" type="button" data-act="siteDel" data-k="' + k + '">Retirer</button></li>').join('') + '</ul>' : '<p class="empty">Aucun site suivi.</p>') +
       '<div class="actions" style="margin-top:6px"><button class="btn" type="button" data-act="siteNew">Ajouter un site</button><button class="btn" type="button" data-act="veilleNow">Vérifier maintenant</button></div>';
-    h += '<h2>Plan du matin</h2><p class="fine" style="margin-top:0">Chaque matin à 6h30, l’appli prépare le plan du jour avec tes échéances, tes révisions et ton agenda, puis remplit l’agenda « Devoirs ».</p>';
+    let av = avance + '<h3>Plan du matin</h3><p class="fine" style="margin-top:0">Chaque matin à 6h30, l’appli prépare le plan du jour avec tes échéances, tes révisions et ton agenda, puis remplit l’agenda « Devoirs ».</p>';
     let dg = {}; try { dg = JSON.parse(window.VannaNatif.diagnostic ? window.VannaNatif.diagnostic() : '{}'); } catch (e) { dg = {}; }
     const ok = (b, oui, non) => '<li>' + (b ? '✓ ' : '✗ ') + esc(b ? oui : non) + '</li>';
-    h += '<h2>État de l’appli</h2><ul class="fine" style="list-style:none;padding:0;margin:0 0 8px;line-height:1.8">' +
+    av += '<h3>État de l’appli</h3><ul class="fine" style="list-style:none;padding:0;margin:0 0 8px;line-height:1.8">' +
       ok(!!dg.moteur, 'Moteur de plan ' + (dg.moteur || ''), 'Moteur de plan en panne : ' + (dg.moteurErreur || '?') + ' (la page calcule quand même le plan à l’ouverture)') +
       ok(dg.lire && dg.ecrire, 'Agenda autorisé', 'Agenda non autorisé : touche « Autoriser l’agenda » sur Aujourd’hui') +
       ok(dg.devoirs, 'Agenda « Devoirs » trouvé sur le téléphone', 'Agenda « Devoirs » introuvable : vérifie qu’il est synchronisé dans Google Agenda') +
@@ -637,17 +806,28 @@ function drawSet() {
       ok(dg.alarmes, 'Réveils à l’heure exacte', 'Réveils approximatifs (quelques minutes de retard possibles)') +
       (dg.prochaine ? '<li>Prochaine notification : ' + esc(dg.prochaine) + '</li>' : '') +
       '<li>Vanna ' + esc(dg.version || '') + '</li></ul>';
+    S.avance = av;
     h += '<h2>Mes données</h2><p class="fine" style="margin-top:0">' + (syncEtat().connecte ? 'Tout est sur ce téléphone et, avec Vanna partagé, en ligne (sauf tes PDF et tes sites suivis).' : 'Tout est sur ce téléphone.') + ' Exporte de temps en temps une copie (par exemple dans ton Drive).</p><div class="actions" style="margin-top:0"><button class="btn" type="button" data-act="export">Exporter une copie</button><button class="btn" type="button" data-act="import">Importer une copie</button></div>';
     }
+    else S.avance = avance;
     h += partageHTML();
-    h += '<div class="actions"><button class="btn primary" data-act="saveSet">Enregistrer les réglages</button></div>';
-    const f = $('#setForm'); f.innerHTML = h; f.dataset.filled = S.cfgStamp; return;
+    h += S.avance;
+    const f = $('#setForm'); f.innerHTML = sectionsReglages(h); f.dataset.filled = S.cfgStamp; return;
   }
   const lg = S.logs[0];
   h += '<h2>Passage automatique</h2><p class="fine" style="margin-top:0">Chaque matin (6h41 en semaine et le samedi, 8h47 le dimanche), Vanna lit tes mails de prépa, met à jour tes échéances, reprend les créneaux de la veille cochés depuis ton téléphone, prépare le plan du jour, remplit ton agenda et t’envoie une notification.</p>' +
     (lg ? '<p>Dernier passage : ' + esc(lg.label || '') + '<br><span class="fine">' + esc(lg.summary || '') + '</span></p>' : '<p class="fine">Pas encore de passage enregistré.</p>');
-  h += '<div class="actions"><button class="btn primary" data-act="saveSet">Enregistrer les réglages</button></div>';
-  const f = $('#setForm'); f.innerHTML = h; f.dataset.filled = S.cfgStamp;
+  h += avance;
+  const f = $('#setForm'); f.innerHTML = sectionsReglages(h); f.dataset.filled = S.cfgStamp;
+}
+// Chaque titre devient une section repliable (son état ouvert est gardé) ; tout s'enregistre tout seul.
+function sectionsReglages(h) {
+  const parts = h.split('<h2>'), tete = parts.shift();
+  S.setOuvert = S.setOuvert || {};
+  return '<p class="fine" style="margin-top:0">Les changements s’enregistrent tout seuls.</p>' + tete + parts.map(p => {
+    const k = p.indexOf('</h2>'), titre = p.slice(0, k), corps = p.slice(k + 5);
+    return '<details class="sec" data-sec="' + esc(titre) + '"' + (S.setOuvert[titre] ? ' open' : '') + '><summary>' + titre + CHEV + '</summary><div class="secc">' + corps + '</div></details>';
+  }).join('');
 }
 /* ---------- Vanna partagé (Firebase) : compte et état, dans l'appli comme dans la version web ---------- */
 function syncEtat() { try { return JSON.parse(WEB ? window.VannaWeb.etat() : (window.VannaNatif.syncEtat ? window.VannaNatif.syncEtat() : '{}')) || {}; } catch (e) { return {}; } }
@@ -713,8 +893,8 @@ function readSet() {
 }
 
 /* ---------- feuilles (modales) ---------- */
-function openSheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').hidden = false; const f = $('#sheetCard').querySelector('input,select,textarea,button'); if (f && !(APP && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) f.focus(); }
-function closeSheet() { $('#sheet').hidden = true; $('#sheetCard').innerHTML = ''; S.parsed = null; }
+function openSheet(html, kind) { S.sheetKind = kind || null; $('#sheetCard').innerHTML = html; $('#sheet').hidden = false; const f = $('#sheetCard').querySelector('input,select,textarea,button'); if (f && !(APP && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) f.focus(); }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetCard').innerHTML = ''; S.parsed = null; S.sheetKind = null; }
 // Depuis le widget : ouvre le créneau (et sa feuille « Comment ça s’est passé ? » si demandé).
 window.__vannaOuvrirBloc = (date, id, feuille, action) => {
   if (location.hash !== '#aujourdhui') location.hash = '#aujourdhui';
@@ -726,9 +906,15 @@ window.__vannaOuvrirBloc = (date, id, feuille, action) => {
     else if (feuille && b && !b.done) toggleBlock(id);
   }, 300);
 };
+// Depuis une notification : « Qu’as-tu vu en cours ? » ou le bilan du dimanche.
+window.__vannaOuvrir = action => {
+  if (location.hash !== '#aujourdhui') location.hash = '#aujourdhui';
+  setTimeout(() => { if (action === 'vuencours') vuSheet(); else if (action === 'bilan') bilanSheet(); }, 300);
+};
 // Bouton retour d'Android : ferme la feuille ouverte, puis revient à « Aujourd’hui », sinon laisse l'appli se fermer.
 window.__vannaRetour = () => {
   if (!$('#sheet').hidden) { closeSheet(); S.doneSel = null; return true; }
+  if (S.focus) { finFocus(); return true; }
   if (S.view !== 'aujourdhui') { location.hash = '#aujourdhui'; return true; }
   return false;
 };
@@ -749,14 +935,14 @@ function itemSheet(it, d0) {
     '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (it ? '<button class="btn" type="button" data-act="itemDone">' + (i.status === 'done' ? 'Rouvrir' : 'Marquer fait / rendu') + '</button><button class="btn ghost" type="button" data-act="itemDel">Supprimer</button>' : '') + '<button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>');
 }
 function lessonSheet(l) {
-  const stages = S.cfg.sr.intervals.map((x, k) => [String(k), x ? 'J+' + x : 'J0']);
+  const stages = S.cfg.sr.intervals.map((x, k) => [String(k), k ? k + (k === 1 ? 're' : 'e') + ' révision (' + (x === 1 ? 'le lendemain du cours' : x + ' jours après le cours') + ')' : 'Reprise à chaud (le soir du cours)']);
   openSheet('<h3>' + (l ? 'Séance' : 'Séance déjà vue') + '</h3><form id="lessonForm" data-id="' + esc(l ? l.id : '') + '">' +
     '<label class="field"><span>Matière</span><select name="subject">' + subjOpts(l ? l.subject : 'physique') + '</select></label>' +
     '<label class="field"><span>Chapitre</span><input type="text" name="chapter" required value="' + esc(l ? l.chapter : '') + '"></label>' +
     '<label class="field"><span>Partie</span><input type="text" name="part" value="' + esc(l ? l.part : '') + '"></label>' +
     '<div class="two"><label class="field"><span>Vu en cours le</span><input type="date" name="learnedOn" value="' + esc(l ? l.learnedOn : P.addDays(S.D, -1)) + '"></label>' +
     (l ? '<label class="field"><span>Prochaine révision</span><input type="date" name="nextDue" value="' + esc(l.nextDue || '') + '"></label>' : '<span></span>') + '</div>' +
-    (l ? '<label class="field"><span>Étape</span><select name="stage">' + opt(stages, String(l.stage || 0)) + '</select></label>' : '<p class="fine">Elle sera à réviser dès aujourd’hui (étape J+1).</p>') +
+    (l ? '<label class="field"><span>Étape</span><select name="stage">' + opt(stages, String(l.stage || 0)) + '</select></label>' : '<p class="fine">Elle sera à réviser dès aujourd’hui (1re révision).</p>') +
     '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (l ? '<button class="btn ghost" type="button" data-act="lessonDel">Supprimer</button>' : '') + '<button class="btn ghost" type="button" data-act="close">Annuler</button></div></form>');
 }
 function confirmSheet(title, text, yes, onYes) {
@@ -896,7 +1082,7 @@ function progDuBloc(b) {
 }
 function drawProgs() {
   const rows = [], vus = {};
-  S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) >= S.D && e.start.slice(0, 10) <= P.addDays(S.D, 10)).sort((a, b) => a.start < b.start ? -1 : 1).forEach(e => {
+  S.events.filter(e => P.isColle(e) && e.start && !colleFinie(e) && e.start.slice(0, 10) <= P.addDays(S.D, 10)).sort((a, b) => a.start < b.start ? -1 : 1).forEach(e => {
     const X = e.start.slice(0, 10), su = P.subjectOf(e.title); if (vus[su + X]) return; vus[su + X] = 1;
     const r = progResume(progDe(su, X));
     rows.push('<li class="row" data-act="progColle" data-s="' + esc(su) + '" data-d="' + X + '"><div class="d"><b>' + esc(P.fmtDay(X).split(' ').slice(0, 2).join(' ')) + '</b><span>' + esc(e.start.slice(11, 16).replace(':', 'h')) + '</span></div><div><div class="ti">' + sw(su) + ' ' + esc(e.title) + '</div>' +
@@ -910,7 +1096,7 @@ function drawProgs() {
   $('#progList').innerHTML = rows.length ? '<ul class="list">' + rows.join('') + '</ul>' : '<p class="empty">Pas de colle ni de DS dans les jours qui viennent.</p>';
   // Bandeau replié : la prochaine colle (ou le prochain DS) et ce qui manque.
   const O = coursOuvert(), prem = [];
-  S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) >= S.D).sort((a, b) => a.start < b.start ? -1 : 1).slice(0, 1).forEach(e => { const X = e.start.slice(0, 10), su = P.subjectOf(e.title), r = progResume(progDe(su, X)); prem.push({ d: X, t: 'colle ' + P.withDe(S.cfg, su).replace(/^(de |d’)/, m => m), ok: r.ok, r: r.texte }); });
+  S.events.filter(e => P.isColle(e) && e.start && !colleFinie(e)).sort((a, b) => a.start < b.start ? -1 : 1).slice(0, 1).forEach(e => { const X = e.start.slice(0, 10), su = P.subjectOf(e.title), r = progResume(progDe(su, X)); prem.push({ d: X, t: 'colle ' + P.withDe(S.cfg, su).replace(/^(de |d’)/, m => m), ok: r.ok, r: r.texte }); });
   S.items.filter(i => (!i.status || i.status === 'open') && (i.type === 'ds' || i.type === 'interro') && i.date >= S.D).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 1).forEach(i => { const r = progResume(i); prem.push({ d: i.date, t: i.title, ok: r.ok, r: r.texte }); });
   prem.sort((a, b) => a.d < b.d ? -1 : 1);
   const p0 = prem[0];
@@ -985,13 +1171,23 @@ function nvTexte(x) {
 }
 // Comme P.trunc, mais garde les retours à la ligne (une ligne par chapitre).
 function coupe(t, n) { t = String(t || '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function nouveautesListe() { return S.inbox.filter(x => x.status === 'new' && x.k && !planRemplace(x)).sort((a, b) => (a.recu || '') < (b.recu || '') ? 1 : -1); }
 function drawNouveautes() {
-  const l = S.inbox.filter(x => x.status === 'new' && x.k && !planRemplace(x)).sort((a, b) => (a.recu || '') < (b.recu || '') ? 1 : -1);
-  const el = $('#nouveautes'); if (!el) return;
+  const l = nouveautesListe(), el = $('#nouveautes'); if (!el) return;
+  if (S.sheetKind === 'nv' && !$('#sheet').hidden) nvSheet();
   if (!l.length) { el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="nv"><h3>Nouveautés · ' + l.length + '</h3><p class="fine" style="margin:0 0 4px">Trouvées dans tes mails, ton cahier de prépa, tes sites et ton reMarkable. Rien n’entre dans Vanna sans ton accord.</p><ul>' +
-    l.slice(0, 8).map(x => '<li><div class="k">' + esc(KIND_NV[x.k] || 'Nouveauté') + (x.source ? ' · ' + esc(x.source) : '') + '</div>' +
-      '<div class="x">' + esc(coupe(nvTexte(x), x.k === 'plans' ? 700 : 400)) + '</div>' + nvActions(x) + '</li>').join('') + '</ul>' + (l.length > 8 ? '<p class="fine">… et ' + (l.length - 8) + ' autres.</p>' : '') + '</div>';
+  const resume = l.slice(0, 3).map(x => (x.k === 'prog' && x.subject ? 'programme de ' + subj(x.subject).label.toLowerCase() : x.k === 'echeance' && x.title ? x.title : (KIND_NV[x.k] || 'nouveauté').toLowerCase())).join(', ') + (l.length > 3 ? '…' : '');
+  el.innerHTML = '<button type="button" class="nvline" data-act="nvOuvrir"><span class="tx"><b>' + l.length + (l.length > 1 ? ' nouveautés à valider' : ' nouveauté à valider') + '</b><span>' + esc(resume) + '</span></span>' + CHEV + '</button>';
+}
+function nvSheet() {
+  const l = nouveautesListe();
+  if (!l.length) { if (S.sheetKind === 'nv') closeSheet(); return; }
+  const html = '<h3>Nouveautés · ' + l.length + '</h3><p class="fine" style="margin-top:0">Trouvées dans tes mails, ton cahier de prépa, tes sites et ton reMarkable. Rien n’entre dans Vanna sans ton accord.</p><div class="nv"><ul>' +
+    l.map(x => '<li><div class="k">' + esc(KIND_NV[x.k] || 'Nouveauté') + (x.source ? ' · ' + esc(x.source) : '') + '</div>' +
+      '<div class="x">' + esc(coupe(nvTexte(x), x.k === 'plans' ? 700 : 400)) + '</div>' + nvActions(x) + '</li>').join('') + '</ul></div>' +
+    '<div class="actions"><button class="btn ghost" data-act="close">Fermer</button></div>';
+  if (S.sheetKind === 'nv' && !$('#sheet').hidden) { $('#sheetCard').innerHTML = html; return; }
+  openSheet(html, 'nv');
 }
 // Un plan importé est caduc si un plan plus récent de la même matière le remplace.
 function planRemplace(x) { return x.k === 'plans' && S.inbox.some(y => y !== x && y.k === 'plans' && y.remplace && (y.remplace === x.source || y.source === x.source) && (y.recu || '') > (x.recu || '')); }
@@ -1335,34 +1531,33 @@ function errSheet(e, subject) {
 async function bilanSheet() {
   const D0 = P.addDays(S.D, -6), plans = [];
   try { const q = await S.db.collection('plans').get(); q.docs.forEach(d => { const x = d.data(); if (x && x.date >= D0 && x.date <= S.D) plans.push(x); }); } catch (e) { /* bilan sans les plans */ }
-  // Temps réel (mesuré entre deux coches) quand on l'a ; « pas fini » compté à part.
-  let pre = 0, fait = 0, nb = 0, nf = 0; const parS = {}, ress = { court: 0, prevu: 0, long: 0, pasFini: 0, reelPrevu: 0, reel: 0 };
-  plans.forEach(p => (p.blocks || []).filter(b => b.kind !== 'pause').forEach(b => { nb++; pre += b.minutes; if (b.done) { const m = b.reel != null ? b.reel : b.minutes; if (b.pasFini) ress.pasFini++; else nf++; fait += m; parS[b.subject || 'autre'] = (parS[b.subject || 'autre'] || 0) + m; if (b.reel != null) { ress.reel += b.reel; ress.reelPrevu += b.minutes; } if (b.ressenti) ress[b.ressenti]++; } }));
-  const rv = { ok: 0, fragile: 0, rate: 0 };
-  S.lessons.forEach(l => (l.history || []).forEach(h => { if (h.d >= D0 && rv[h.r] != null) rv[h.r]++; }));
-  const eAj = S.errors.filter(e => e.createdOn >= D0).length; let eOk = 0, eKo = 0;
-  S.errors.forEach(e => (e.history || []).forEach(h => { if (h.d >= D0) { if (h.ok) eOk++; else eKo++; } }));
+  const r = P.bilanSemaine(plans, S.lessons, S.errors, D0, S.D), nrv = r.rv.ok + r.rv.fragile + r.rv.rate;
   const fin = P.addDays(S.D, 7), proch = S.items.filter(i => (!i.status || i.status === 'open') && i.date > S.D && i.date <= fin && ['ds', 'dm', 'interro', 'todo', 'admin'].indexOf(i.type) >= 0).sort((a, b) => a.date < b.date ? -1 : 1);
-  const cs = S.events.filter(e => P.isColle(e) && e.start && e.start.slice(0, 10) > S.D && e.start.slice(0, 10) <= fin);
-  const old = (await S.db.doc('bilans/' + S.D).get()).data() || {};
-  const fill = Math.round(100 * (S.cfg.fill || 0.8));
-  openSheet('<h3>Bilan de la semaine</h3><p class="fine" style="margin-top:0">Du ' + esc(dLabel(D0)) + ' au ' + esc(dLabel(S.D)) + '.</p>' +
-    '<div class="stats"><div><b>' + nf + '/' + nb + '</b>créneaux faits</div><div><b>' + P.fmtDur(fait) + '</b>sur ' + P.fmtDur(pre) + ' prévus</div>' +
-    '<div><b>' + (rv.ok + rv.fragile + rv.rate) + '</b>révisions : ' + rv.ok + ' solides, ' + rv.fragile + ' fragiles, ' + rv.rate + ' ratées</div><div><b>' + eAj + '</b>erreurs notées · ' + eOk + ' reprises réussies, ' + eKo + ' ratées</div></div>' +
-    (Object.keys(parS).length ? '<p class="fine">Par matière : ' + Object.keys(parS).map(k => esc(subj(k).label) + ' ' + P.fmtDur(parS[k])).join(' · ') + '.</p>' : '') +
-    (ress.reelPrevu ? '<p class="fine">Temps réel : ' + P.fmtDur(ress.reel) + ' pour ' + P.fmtDur(ress.reelPrevu) + ' prévues' + (ress.pasFini ? ' · ' + ress.pasFini + (ress.pasFini > 1 ? ' tâches laissées' : ' tâche laissée') + ' en cours de route' : '') + '.</p>' : '') +
-    '<p class="fine">La semaine prochaine : ' + (proch.length || cs.length ? proch.map(i => esc((TYPES[i.type] || '') + ' ' + i.title + ' (' + P.fmtDay(i.date) + ')')).concat(cs.map(e => esc(e.title.split(/\s[–—-]\s/)[0] + ' (' + P.fmtDay(e.start.slice(0, 10)) + ')'))).join(' · ') : 'rien de daté.') + '</p>' +
-    '<form id="bilanForm"><label class="field"><span>Qu’est-ce qui a marché ?</span><textarea class="f" name="bien">' + esc(old.bien || '') + '</textarea></label>' +
-    '<label class="field"><span>Qu’est-ce qui a coincé ?</span><textarea class="f" name="coince">' + esc(old.coince || '') + '</textarea></label>' +
-    '<label class="field"><span>Une chose que tu changes cette semaine</span><textarea class="f" name="change">' + esc(old.change || '') + '</textarea></label>' +
-    '<p class="fine">Marge laissée libre dans tes soirées : ' + (100 - fill) + ' %.</p><div class="actions" style="margin-top:0"><button class="btn small" type="button" data-act="marge" data-v="-5">Plus de marge</button><button class="btn small" type="button" data-act="marge" data-v="5">Moins de marge</button></div>' +
-    '<div class="actions"><button class="btn primary" type="submit">Enregistrer le bilan</button><button class="btn ghost" type="button" data-act="close">Fermer</button></div></form>');
-  S.bilanStats = { nb, nf, pre, fait, rv, eAj, eOk, eKo, ress };
+  const cs = S.events.filter(e => P.isColle(e) && !colleFinie(e) && e.start && e.start.slice(0, 10) > S.D && e.start.slice(0, 10) <= fin);
+  let old = {}; try { old = (await S.db.doc('bilans/' + S.D).get()).data() || {}; } catch (e) { /* pas encore de bilan */ }
+  const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+  const q = (name, lab, ex) => '<label class="field"><span>' + lab + '</span><input type="text" name="' + name + '" maxlength="160" placeholder="' + esc(ex) + '" value="' + esc(old[name] || '') + '"></label>';
+  const chiffres = !r.nb ? '<p class="empty">Pas encore de soirée suivie dans Vanna cette semaine : les chiffres se rempliront au fil des soirs.</p>' :
+    '<div class="stats"><div><b>' + r.faites + ' sur ' + r.nb + '</b>tâches faites</div><div><b>' + P.fmtDur(r.fait) + '</b>de travail (' + P.fmtDur(r.prevu) + ' prévues)</div>' +
+    (nrv ? '<div><b>' + nrv + '</b>' + (nrv > 1 ? 'révisions' : 'révision') + ' : ' + [[r.rv.ok, 'solide'], [r.rv.fragile, 'fragile'], [r.rv.rate, 'ratée']].filter(x => x[0]).map(x => pl(x[0], x[1])).join(', ') + '</div>' : '') +
+    (r.eAj || r.eOk || r.eKo ? '<div><b>' + r.eAj + '</b>' + (r.eAj > 1 ? 'erreurs notées' : 'erreur notée') + (r.eOk || r.eKo ? ' · ' + pl(r.eOk, 'reprise') + ' ' + (r.eOk > 1 ? 'réussies' : 'réussie') + ', ' + r.eKo + ' à refaire' : '') + '</div>' : '') + '</div>' +
+    (Object.keys(r.parS).length ? '<p class="fine">Par matière : ' + Object.keys(r.parS).sort((a, b) => r.parS[b] - r.parS[a]).map(k => esc(subj(k).label) + ' ' + P.fmtDur(r.parS[k])).join(' · ') + '.</p>' : '') +
+    (r.pasFini ? '<p class="fine">' + (r.pasFini > 1 ? r.pasFini + ' tâches laissées' : '1 tâche laissée') + ' en cours de route : la suite a été replanifiée.</p>' : '');
+  openSheet('<h3>Bilan de la semaine</h3><p class="fine" style="margin-top:0">Du ' + esc(dLabel(D0)) + ' au ' + esc(point(dLabel(S.D))) + '</p>' + chiffres +
+    '<p class="fine">La semaine prochaine : ' + (proch.length || cs.length ? proch.map(i => esc(titreAvecType(i) + ' (' + P.fmtDay(i.date) + ')')).concat(cs.map(e => esc(e.title.split(/\s[–—-]\s/)[0] + ' (' + P.fmtDay(e.start.slice(0, 10)) + ')'))).join(' · ') : 'rien de daté.') + '</p>' +
+    '<form id="bilanForm"><h4 class="bq">3 questions, une ligne suffit</h4>' +
+    q('bien', 'Ce qui a marché', 'ex. finir les révisions avant le dîner') +
+    q('coince', 'Ce qui a coincé', 'ex. le DM de physique trop tard') +
+    q('change', 'Ce que tu changes cette semaine', 'ex. commencer le DM dès lundi') +
+    '<p class="fine" id="margeTxt">' + margeTexte() + '</p><div class="actions" style="margin-top:0"><button class="btn small" type="button" data-act="marge" data-v="-5">Plus de temps libre</button><button class="btn small" type="button" data-act="marge" data-v="5">Moins de temps libre</button></div>' +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-act="close">Fermer</button></div></form>', 'bilan');
+  S.bilanStats = r;
 }
+function margeTexte() { return 'Temps libre gardé dans tes soirées : ' + Math.round(100 - 100 * (S.cfg.fill || 0.8)) + ' %.'; }
 function hoursSheet() {
   const o = (S.cfg.dayOverrides || {})[S.D], info = P.dayInfo(S.D, P.withDefaults(Object.assign({}, S.cfgDoc || {}, { dayOverrides: {} })));
   const wins = o ? o.windows : info.windows.map(w => [P.fmtHM(w[0]), P.fmtHM(w[1])]);
-  openSheet('<h3>Mes horaires aujourd’hui</h3><p class="fine" style="margin-top:0">Seulement pour ' + esc(dLabel(S.D)) + '. Laisse vide pour une journée sans travail.</p><div class="wk" id="hoursRow">' + winInputs('x', wins, 'Créneau') + '</div>' +
+  openSheet('<h3>Mes horaires aujourd’hui</h3><p class="fine" style="margin-top:0">Seulement pour ' + esc(point(dLabel(S.D))) + ' Laisse vide pour une journée sans travail.</p><div class="wk" id="hoursRow">' + winInputs('x', wins, 'Créneau') + '</div>' +
     '<div class="actions"><button class="btn primary" data-act="hoursSave">Enregistrer et recalculer</button>' + (o ? '<button class="btn" data-act="hoursReset">Revenir aux horaires habituels</button>' : '') + '<button class="btn ghost" data-act="close">Annuler</button></div>');
 }
 
@@ -1419,8 +1614,12 @@ async function pasFini(id) {
 async function terminerBloc(id, mode, opt) {
   const plan = currentPlan(); if (!plan) return;
   const pn = P.parisNow();
-  const r = P.terminer(plan, id, mode, { now: P.hm(pn.time), nowIso: nowISO(), aujourdhui: plan.date === pn.date, cfg: S.cfgDoc || {}, lessons: S.lessons, items: S.items, errors: S.errors, results: opt.results || null, via: opt.fromCal ? 'agenda' : null });
+  const r = P.terminer(plan, id, mode, { now: P.hm(pn.time), nowIso: nowISO(), aujourdhui: plan.date === pn.date, cfg: S.cfgDoc || {}, lessons: S.lessons, items: S.items, errors: S.errors, results: opt.results || null, via: opt.fromCal ? 'agenda' : null, par: monCompte() });
   if (!r.plan) return;
+  // De quoi tout remettre comme avant (bouton « Annuler » quelques secondes).
+  const snap = { plan: JSON.parse(JSON.stringify(S.plan || plan)), local: !S.plan, docs: [] };
+  const garde = (col, arr, list) => list.forEach(x => { const o = arr.find(d => d.id === x.id); if (!o) return; const old = {}; Object.keys(x.upd).forEach(k => { old[k] = o[k] === undefined ? null : JSON.parse(JSON.stringify(o[k])); }); snap.docs.push({ col, arr, id: x.id, old }); });
+  garde('items', S.items, r.items); garde('lessons', S.lessons, r.lessons); garde('errors', S.errors, r.errors);
   const changed = r.plan.blocks.filter(x => { const o = plan.blocks.find(y => y.id === x.id); return o && !!o.done !== !!x.done; });
   if (S.plan) {
     S.plan = Object.assign({}, S.plan, { blocks: r.plan.blocks, minutes: r.plan.minutes, marge: r.plan.marge, seq: r.plan.seq || 0 });
@@ -1433,8 +1632,19 @@ async function terminerBloc(id, mode, opt) {
   if (!opt.fromCal) changed.forEach(x => markCal(x));
   render();
   if (opt.fromCal) return changed;
-  if (mode !== 'annuler') toast(r.message || (mode === 'pasfini' ? 'Noté : pas fini.' : 'Coché.'), r.message && r.message.length > 60 ? 7000 : null);
+  if (mode !== 'annuler') toast(r.message || (mode === 'pasfini' ? 'Noté : pas fini.' : '✓ Coché.'), 6000, { label: 'Annuler', fn: () => annulerCoche(snap) });
   return changed;
+}
+async function annulerCoche(snap) {
+  if (snap.local) await savePlan(snap.plan, { calSynced: false });
+  else {
+    S.plan = Object.assign({}, S.plan, { blocks: snap.plan.blocks, minutes: snap.plan.minutes, marge: snap.plan.marge, seq: snap.plan.seq || 0 });
+    render();
+    await write('plans/' + S.plan.date, 'update', { blocks: snap.plan.blocks, minutes: snap.plan.minutes, marge: snap.plan.marge, seq: snap.plan.seq || 0, updatedAt: nowISO() });
+  }
+  for (const d of snap.docs) { const o = d.arr.find(x => x.id === d.id); if (o) Object.assign(o, d.old); await write(d.col + '/' + d.id, 'update', Object.assign({}, d.old, d.col === 'items' ? { updatedAt: nowISO() } : {})); }
+  render();
+  toast('Annulé : tout est revenu comme avant.');
 }
 // Coches venues de l'agenda (version claude.ai) : pas de réorganisation, comme une coche faite après coup.
 async function setDone(ids, done, opt) {
@@ -1496,12 +1706,12 @@ async function applyOps(ops) {
   for (const e of ops.del) await S.mcp.callTool(CAL, 'delete_event', { calendarId: target, eventId: e.id });
   return cal;
 }
-async function commitPlan(plan) {
+async function commitPlan(plan, silencieux) {
   const saved = await savePlan(plan, { calSynced: false, cal: plan.cal || {} });
-  await syncCal(saved);
+  await syncCal(saved, silencieux);
 }
-async function syncCal(plan) {
-  if (APP) { toast(S.cfg.calendar.enabled === false ? 'Plan enregistré.' : 'Plan enregistré, ton agenda suit.'); return; }
+async function syncCal(plan, silencieux) {
+  if (APP) { if (!silencieux) toast(S.cfg.calendar.enabled === false ? 'Plan enregistré.' : 'Plan enregistré, ton agenda suit.'); return; }
   await pullDone(true);
   if (S.plan && S.plan.date === plan.date) plan = S.plan;
   let ops = null;
@@ -1516,7 +1726,7 @@ async function syncCal(plan) {
     catch (e) { toast('L’agenda n’a pas pu être mis à jour (' + ((e && e.code) || 'erreur') + '). Le plan, lui, est enregistré.'); }
   });
 }
-async function replan(minimal) {
+async function replan(minimal, opts) {
   await pullDone(true);
   const old = currentPlan(), base = b => (b.key || '').split('#')[0];
   // Même mode qu'avant (simple recalcul, horaires du jour, programme) : on replace ce qui n'est pas coché.
@@ -1537,7 +1747,7 @@ async function replan(minimal) {
   let n = 0;
   const blocks = keep.slice().sort((a, b) => P.hm(a.start) - P.hm(b.start)).map(b => Object.assign({}, b, { id: 'k' + (++n) })).concat(fresh.blocks.filter(b => !(b.kind !== 'pause' && doneKeys.indexOf(base(b)) >= 0)).map(b => Object.assign({}, b, { id: (b.kind === 'pause' ? 'q' : 'r') + (++n) })));
   const plan = Object.assign({}, fresh, { blocks, minutes: blocks.filter(b => b.kind !== 'pause').reduce((a, b) => a + b.minutes, 0), source: 'app', cal: (S.plan && S.plan.cal) || {} });
-  commitPlan(plan);
+  await commitPlan(plan, opts && opts.silencieux);
 }
 
 /* ---------- saisie rapide ---------- */
@@ -1563,7 +1773,7 @@ function showParsed(p, text, note) {
   if (note) p.reply = note + (p.reply ? ' ' + p.reply : '');
   openSheet('<h3>C’est bien ça ?</h3>' + (p.reply ? '<p>' + esc(p.reply) + '</p>' : '') + '<ul class="parsed">' +
     p.items.map(i => '<li>' + sw(i.subject) + '<div><b>' + esc(TYPES[i.type]) + ' · ' + esc(i.title) + '</b><div class="fine" style="margin:2px 0 0">' + (i.date ? esc(dLabel(i.date)) + (i.time ? ' à ' + esc(i.time) : '') : 'sans date') + (i.estMin ? ' · ~' + esc(P.fmtDur(i.estMin)) : '') + (i.programme ? ' · programme noté' : '') + '</div></div></li>').join('') +
-    p.lessons.map(l => '<li>' + sw(l.subject) + '<div><b>Vu en cours · ' + esc(subj(l.subject).label) + ' — ' + esc(l.chapter) + (l.part ? ' — ' + esc(l.part) : '') + '</b><div class="fine" style="margin:2px 0 0">' + esc(dLabel(l.learnedOn)) + ', révisions J+1, J+2, J+4… planifiées</div></div></li>').join('') +
+    p.lessons.map(l => '<li>' + sw(l.subject) + '<div><b>Vu en cours · ' + esc(subj(l.subject).label) + ' — ' + esc(l.chapter) + (l.part ? ' — ' + esc(l.part) : '') + '</b><div class="fine" style="margin:2px 0 0">' + esc(dLabel(l.learnedOn)) + ' : à revoir demain, dans 2 jours, dans 4 jours…</div></div></li>').join('') +
     '</ul><div class="actions"><button class="btn primary" data-act="capOk">Enregistrer</button><button class="btn" data-act="capEdit">Corriger</button><button class="btn ghost" data-act="close">Annuler</button></div>');
 }
 const MOIS_C = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
@@ -1635,7 +1845,7 @@ async function attachJ0(lessons) {
   const add = {};
   lessons.forEach(L => {
     const tgt = j0s.find(b => b.subject === L.subject) || j0s[0];
-    (add[tgt.id] = add[tgt.id] || []).push({ id: L.id, subject: L.subject, label: P.lessonLabel(L), stage: 'J0', minutes: S.cfg.sr.minutes[0], learnedOn: L.learnedOn });
+    (add[tgt.id] = add[tgt.id] || []).push({ id: L.id, subject: L.subject, label: P.lessonLabel(L), stage: 'à chaud', minutes: S.cfg.sr.minutes[0], learnedOn: L.learnedOn });
   });
   await patchPlan(plan.blocks.map(b => add[b.id] ? Object.assign({}, b, { lessons: (b.lessons || []).concat(add[b.id]) }) : b));
   // L'agenda (et donc l'appli Android) apprend que le cours du jour est noté.
@@ -1664,8 +1874,22 @@ document.addEventListener('click', async ev => {
       case 'res': { const g = el.closest('[data-grp]'); if (!g || !S.doneSel) break; S.doneSel.results[g.dataset.grp] = el.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === el))); break; }
       case 'valFin': { const sel = S.doneSel; closeSheet(); if (sel) { S.doneSel = null; await terminerBloc(sel.id, el.dataset.v, { results: sel.results }); } break; }
       case 'pasFini': await pasFini(blk.dataset.id); break;
-      case 'minimal': await replan(true); break;
-      case 'complet': await replan(false); break;
+      case 'minimal': closeSheet(); await replan(true); break;
+      case 'complet': closeSheet(); await replan(false); break;
+      case 'menuSoir': menuSoir(); break;
+      case 'voirFaits': S.voirFaits = !S.voirFaits; render(); break;
+      case 'nvOuvrir': nvSheet(); break;
+      case 'vuOuvrir': vuSheet(); break;
+      case 'vuRien': await marquerVu('rien'); toast('D’accord : rien à noter aujourd’hui.'); break;
+      case 'j0autres': document.querySelectorAll('#j0form .j0card[hidden]').forEach(x => { x.hidden = false; }); el.remove(); break;
+      case 'focus': ouvrirFocus(); break;
+      case 'focusFin': finFocus(); break;
+      case 'focusEcran': ecran(el.checked); break;
+      case 'focusFait': case 'focusPasFini': {
+        const pl = currentPlan(), c = pl && P.enCours(pl, nowMin());
+        if (c) { if (act === 'focusFait') await toggleBlock(c.id); else await pasFini(c.id); }
+        drawFocus(); break;
+      }
       case 'day': daySheet(el.dataset.d); break;
       case 'errNew': errSheet(null, el.dataset.s || null); break;
       case 'chapNew': chapSheet(null, el.dataset.s || null); break;
@@ -1718,23 +1942,25 @@ document.addEventListener('click', async ev => {
       case 'errOk': case 'errKo': { const id = $('#errForm').dataset.id, e = S.errors.find(x => x.id === id); closeSheet(); if (e) { const u = P.reviewError(e, act === 'errOk', S.D, S.cfg); Object.assign(e, u); await write('errors/' + id, 'update', u); toast(u.status === 'done' ? 'Réussi trois fois : rangé.' : act === 'errOk' ? 'Bien. Prochaine reprise ' + cdText(u.nextDue) + '.' : 'Pas grave : à refaire dans 2 jours.'); } break; }
       case 'errDel': { const id = $('#errForm').dataset.id; confirmSheet('Supprimer cette erreur ?', 'Elle ne sera plus proposée.', 'Supprimer', async () => { closeSheet(); await write('errors/' + id, 'del'); toast('Supprimé.'); }); break; }
       case 'bilan': await bilanSheet(); break;
-      case 'marge': { const v = Math.max(0.6, Math.min(0.95, Math.round(((S.cfg.fill || 0.8) + (+el.dataset.v) / 100) * 100) / 100)); await saveCfg({ fill: v }); toast('Marge : ' + Math.round(100 - 100 * v) + ' % de tes soirées, dès le prochain plan.'); await bilanSheet(); break; }
+      case 'marge': { const v = Math.max(0.6, Math.min(0.95, Math.round(((S.cfg.fill || 0.8) + (+el.dataset.v) / 100) * 100) / 100)); await saveCfg({ fill: v }); toast('Temps libre : ' + Math.round(100 - 100 * v) + ' % de tes soirées, dès le prochain plan.'); const mt = $('#margeTxt'); if (mt) mt.textContent = margeTexte(); break; }
       case 'cle': { const v = ($('#cleApi').value || '').trim(); if (!v) { toast('Colle ta clé dans le champ.'); break; } window.VannaNatif.setCle(v); S.sample = window.VannaNatif.claudeDispo() ? await window.claude.use('sample') : null; $('#setForm').dataset.filled = ''; render(); toast('Clé enregistrée sur le téléphone.'); break; }
       case 'cleDel': window.VannaNatif.setCle(''); S.sample = null; $('#setForm').dataset.filled = ''; render(); toast('Clé retirée.'); break;
       case 'export': window.VannaNatif.exporter(); break;
       case 'import': window.VannaNatif.importer(); break;
-      case 'j0open': S.j0open = true; render(); break;
-      case 'j0close': S.j0open = false; render(); break;
+      case 'j0open': vuSheet(); break;
+      case 'j0close': closeSheet(); break;
       case 'j0save': {
         const f = $('#j0form'), out = [];
-        f.querySelectorAll('input[type=checkbox][data-s]:checked').forEach(c => {
-          const s = c.dataset.s, ch = f.querySelector('[data-ch="' + s + '"]').value.trim(); if (!ch) return;
+        f.querySelectorAll('input[type=checkbox][data-s]').forEach(c => {
+          const s = c.dataset.s, libre0 = f.querySelector('[data-pt="' + s + '"]').value.trim();
+          if (!c.checked && !libre0 && !f.querySelector('[data-act=j0part][data-s="' + s + '"][aria-pressed=true]')) return;
+          const ch = f.querySelector('[data-ch="' + s + '"]').value.trim(); if (!ch) return;
           const cc = chapCourant(s), parts = cc ? [...f.querySelectorAll('[data-act=j0part][data-s="' + s + '"][aria-pressed=true]')].map(x => cc.parts[+x.dataset.k]) : [];
           const libre = f.querySelector('[data-pt="' + s + '"]').value.trim();
           if (libre) parts.push(libre);
           (parts.length ? parts : ['']).forEach(pt => out.push({ subject: s, chapter: ch, part: pt }));
         });
-        if (!out.length) { toast('Coche au moins une matière et indique le chapitre.'); break; }
+        if (!out.length) { toast('Indique au moins un chapitre.'); break; }
         const fresh = [];
         for (const e of out) {
           const r = e.part && S.lessons.find(l => l.status === 'reserve' && l.subject === e.subject && l.chapter === e.chapter && (l.part || '').trim() === e.part.trim());
@@ -1752,14 +1978,20 @@ document.addEventListener('click', async ev => {
           if (!c) await write('chapters/' + newId(), 'set', { subject: g.subject, title: g.chapter, parts: neuves, status: 'active', order: chapsOf(g.subject).length, createdAt: nowISO(), updatedAt: nowISO() });
           else { const add = neuves.filter(x => (c.parts || []).map(y => y.trim()).indexOf(x.trim()) < 0); if (add.length) await write('chapters/' + c.id, 'update', { parts: (c.parts || []).concat(add), updatedAt: nowISO() }); }
         }
-        S.j0open = false;
+        closeSheet();
         await attachJ0(fresh);
-        toast('Noté. Révisions J+1, J+2, J+4… planifiées.');
+        await marquerVu('fait');
+        toast('Noté : révisions demain, dans 2 jours, dans 4 jours…');
         break;
       }
       case 'validate': await commitPlan(currentPlan()); break;
       case 'sendCal': await syncCal(currentPlan()); break;
-      case 'replan': replan(); break;
+      case 'replan': {
+        closeSheet(); await replan(undefined, { silencieux: true });
+        const pl = currentPlan(), c = pl && P.enCours(pl, nowMin());
+        toast(c ? 'C’est parti : ' + c.title + ', jusqu’à ' + c.end + '.' : 'Plan refait à partir de maintenant.');
+        break;
+      }
       case 'hours': hoursSheet(); break;
       case 'hoursSave': case 'hoursReset': {
         const ov = Object.assign({}, (S.cfgDoc || {}).dayOverrides || {});
@@ -1770,6 +2002,7 @@ document.addEventListener('click', async ev => {
       }
       case 'allowCal': await allowCal(); break;
       case 'newItem': itemSheet(null); break;
+      case 'echPlus': S.echPlus = !S.echPlus; render(); break;
       case 'itemDone': { const id = $('#itemForm').dataset.id, it = S.items.find(i => i.id === id); closeSheet(); if (it) await write('items/' + id, 'update', { status: it.status === 'done' ? 'open' : 'done', updatedAt: nowISO() }); break; }
       case 'itemDel': { const id = $('#itemForm').dataset.id; confirmSheet('Supprimer cette échéance ?', 'Elle disparaîtra de Vanna. Les créneaux déjà dans ton agenda restent.', 'Supprimer', async () => { closeSheet(); await write('items/' + id, 'del'); toast('Supprimé.'); }); break; }
       case 'lessonDel': { const id = $('#lessonForm').dataset.id; confirmSheet('Supprimer cette séance ?', 'Ses révisions ne seront plus planifiées.', 'Supprimer', async () => { closeSheet(); await write('lessons/' + id, 'del'); toast('Supprimé.'); }); break; }
@@ -1783,7 +2016,14 @@ document.addEventListener('click', async ev => {
     }
   } catch (e) { console.error(e); }
 });
+document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.classList && d.classList.contains('sec')) { S.setOuvert = S.setOuvert || {}; S.setOuvert[d.dataset.sec] = d.open; } }, true);
+let setT = null;
 document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.closest && t.closest('#setForm') && (t.dataset.k || t.dataset.w) && !t.closest('[data-pref]')) {
+    clearTimeout(setT);
+    setT = setTimeout(async () => { try { await saveCfg(readSet()); toast('Enregistré.'); } catch (e) { toast('Pas pu enregistrer : réessaie.'); } }, 600);
+  }
   if (ev.target.name === 'subject' && ev.target.closest('#progForm') && S.prog) { S.prog.subject = ev.target.value; S.prog.chapters = {}; S.prog.cible = null; progSheet({ garder: true }); return; }
   const c = ev.target.closest('[data-pref]');
   if (c && window.VannaNatif) { window.VannaNatif.setPref(c.dataset.pref, c.checked); toast('Notifications mises à jour.'); }

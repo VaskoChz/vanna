@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.7.0';
+  var VERSION = '1.8.0';
 
   var DEFAULT_CFG = {
     focusMax: 6,
@@ -241,10 +241,11 @@
   // Séance « en réserve » (cours du début d'année importé) : hors révisions du soir,
   // reprise pendant la préparation d'une colle ou d'un DS, puis suivie normalement.
   function stageMin(l, cfg) { var m = cfg.sr.minutes; if (l.status === 'reserve') return m[1]; return m[Math.min(l.stage || 0, m.length - 1)]; }
+  // Étape en mots : 0 = reprise à chaud le soir du cours, puis 1re, 2e… révision.
   function stageLabel(l, cfg) {
     if (l.status === 'reserve') return 'à reprendre';
     var iv = cfg.sr.intervals, k = Math.min(l.stage || 0, iv.length - 1);
-    return iv[k] ? 'J+' + iv[k] : 'J0';
+    return k ? k + (k === 1 ? 're' : 'e') + ' révision' : 'à chaud';
   }
   function lessonLabel(l) { return (l.chapter || 'Cours') + (l.part ? ' — ' + l.part : ''); }
   function lessonRef(l, cfg) {
@@ -303,6 +304,39 @@
     var n = s + 1;
     if (n >= iv.length) return { stage: n, nextDue: null, lastDone: doneDate, history: hist, status: 'done' };
     return { stage: n, nextDue: addDays(doneDate, iv[n]), lastDone: doneDate, history: hist, status: 'active' };
+  }
+
+  // ---------------------------------------------------------------- bilan de la semaine
+  // Chiffres du bilan (feuille de la page et notification du dimanche) : plans = documents plans/<date>.
+  // Une tâche « pas finie » compte à part ; ce qui ne rentrait plus (hors) n'était pas prévu.
+  function bilanSemaine(plans, lessons, errors, D0, D) {
+    var r = { soirs: 0, nb: 0, faites: 0, pasFini: 0, prevu: 0, fait: 0, parS: {}, rv: { ok: 0, fragile: 0, rate: 0 }, eAj: 0, eOk: 0, eKo: 0 };
+    (plans || []).forEach(function (p) {
+      if (!p || !p.date || p.date < D0 || p.date > D) return;
+      var bl = (p.blocks || []).filter(function (b) { return b.kind !== 'pause' && !b.hors; });
+      if (bl.some(function (b) { return b.done; })) r.soirs++;
+      bl.forEach(function (b) {
+        r.nb++; r.prevu += b.minutes || 0;
+        if (!b.done) return;
+        var m = b.reel != null ? b.reel : (b.minutes || 0), s = b.subject || 'autre';
+        if (b.pasFini) r.pasFini++; else r.faites++;
+        r.fait += m; r.parS[s] = (r.parS[s] || 0) + m;
+      });
+    });
+    (lessons || []).forEach(function (l) { (l.history || []).forEach(function (h) { if (h.d >= D0 && h.d <= D && r.rv[h.r] != null) r.rv[h.r]++; }); });
+    (errors || []).forEach(function (e) {
+      if (e.createdOn >= D0 && e.createdOn <= D) r.eAj++;
+      (e.history || []).forEach(function (h) { if (h.d >= D0 && h.d <= D) { if (h.ok) r.eOk++; else r.eKo++; } });
+    });
+    return r;
+  }
+  // Une phrase pour la notification du dimanche.
+  function bilanPhrase(r) {
+    if (!r.nb) return 'Pas de soirée suivie cette semaine. 3 questions pour bien lancer la suivante.';
+    var t = r.faites + ' tâche' + (r.faites > 1 ? 's' : '') + ' faite' + (r.faites > 1 ? 's' : '') + ' sur ' + r.nb + ', ' + fmtDur(r.fait) + ' de travail';
+    var nrv = r.rv.ok + r.rv.fragile + r.rv.rate;
+    if (nrv) t += ', ' + nrv + ' révision' + (nrv > 1 ? 's' : '');
+    return t + '. 3 questions pour préparer la semaine.';
   }
 
   function findId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === id) return list[i]; return null; }
@@ -391,10 +425,10 @@
       });
       if (srs.length) srs.forEach(function (k) {
         C.push({ kind: 'j0', key: 'j0:' + k, subject: k, subjects: [k], title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(seenS[k].m, 15, 45), minMinutes: 15, priority: 95, splittable: true, lessons: [],
-          detail: 'Cours de ' + low(cfg, k) + ' aujourd’hui (' + seenS[k].h.join(', ') + '). Page blanche, puis note-le dans Vanna (« Vu en cours ») : les révisions J+1, J+2, J+4… se planifient toutes seules.' });
+          detail: 'Cours de ' + low(cfg, k) + ' aujourd’hui (' + seenS[k].h.join(', ') + '). Page blanche, puis note-le dans Vanna (« Vu en cours ») : les révisions se planifient toutes seules (demain, dans 2 jours, dans 4 jours…).' });
       });
       else C.push({ kind: 'j0', key: 'j0', title: 'Cours du jour — reprise à chaud', minutes: cfg.j0DefaultMin, minMinutes: 30, priority: 95, splittable: true, lessons: [],
-        detail: 'Page blanche des cours du jour, puis note-les dans Vanna (« Vu en cours ») : les révisions J+1, J+2, J+4… se planifient toutes seules.' });
+        detail: 'Page blanche des cours du jour, puis note-les dans Vanna (« Vu en cours ») : les révisions se planifient toutes seules (demain, dans 2 jours, dans 4 jours…).' });
     }
 
     // 2. Colles (lues dans le colloscope de l'agenda)
@@ -816,22 +850,17 @@
     return { plan: r, id: c.id, depasse: t - hm(c.end), limite: lim == null ? null : fmtHM(lim), limitePour: apres.slice(0, 3).map(function (x) { return x.title; }) };
   }
 
-  function messageSuite(p, t, suiteId, kindSuite, dejaHors, cont, lp) {
-    var bl = p.blocks || [], parts = [];
+  // Une ligne : ce qui vient maintenant (le reste se voit dans la liste).
+  function messageSuite(p, t, suiteId, kindSuite, pasFini) {
+    var bl = p.blocks || [];
     var apres = bl.filter(function (x) { return !x.hors && !x.done && hm(x.start) >= t; }).sort(function (a, b) { return hm(a.start) - hm(b.start); });
     var next = apres.filter(function (x) { return x.kind !== 'pause'; })[0];
     var pz = apres[0] && apres[0].kind === 'pause' ? apres[0] : null;
-    if (pz) parts.push('Vraie pause de ' + pz.minutes + ' min : tu travailles depuis ' + fmtDur(cont) + '. Lève-toi, mange un truc. Reprise à ' + pz.end + (next ? ' avec ' + next.title : '') + '.');
-    else if (next) parts.push('Maintenant : ' + next.title + ', jusqu’à ' + next.end + '.');
-    else parts.push('Plus rien de prévu ce soir.');
-    if (suiteId) {
-      var s = findId(bl, suiteId);
-      if (s && !s.hors) parts.push('La fin revient à ' + s.start + '.');
-      else parts.push('Pas la place ce soir pour la fin' + (/^(dm|todo)$/.test(kindSuite) ? ' : elle passe aux jours suivants.' : /^(sr|err|colle|ds|interro|j0)$/.test(kindSuite) ? ' : ce qui n’est pas revu revient les jours suivants.' : '.'));
-    }
-    var nouveaux = bl.filter(function (x) { return x.hors && !x.done && !dejaHors[x.id] && x.id !== suiteId; });
-    if (nouveaux.length) parts.push('Ne rentre plus ce soir : ' + nouveaux.map(function (x) { return x.title + ' (' + fmtDur(x.minutes) + ')'; }).join(', ') + '.');
-    return parts.join(' ');
+    var suite = pz ? 'vraie pause jusqu’à ' + pz.end + (next ? ', puis ' + next.title : '') : next ? 'ensuite : ' + next.title + ', jusqu’à ' + next.end : 'plus rien de prévu ce soir';
+    if (!pasFini) return '✓ ' + suite.charAt(0).toUpperCase() + suite.slice(1) + '.';
+    var s = suiteId ? findId(bl, suiteId) : null;
+    var fin = !suiteId ? '' : s && !s.hors ? 'la fin revient à ' + s.start : /^(dm|todo|sr|err|colle|ds|interro)$/.test(kindSuite) ? 'la fin passe aux jours suivants' : 'pas la place ce soir pour la fin';
+    return 'Pas fini' + (fin ? ' : ' + fin : '') + ' · ' + suite + '.';
   }
 
   // Coche (« fait »), « pasfini » ou décoche (« annuler ») une tâche. ctx : { now (minutes), nowIso, aujourdhui, cfg,
@@ -850,6 +879,7 @@
       if (avance && hm(b.start) <= t) { reel = t - hm(b.start); b.end = fmtHM(t); }
       b.done = true; b.doneAt = ctx.nowIso || null;
       if (ctx.via) b.doneVia = ctx.via;
+      if (ctx.par) b.doneBy = ctx.par;
       if (reel != null) b.reel = reel;
       delete b.hors;
       if (mode === 'pasfini') {
@@ -879,18 +909,15 @@
       // Décocher : on revient en arrière (et la fin d'une tâche « pas finie » disparaît si elle n'est pas faite).
       if (b.suiteId) p.blocks = p.blocks.filter(function (x) { return x.id !== b.suiteId || x.done; });
       b.done = false; b.doneAt = null;
-      ['pasFini', 'reel', 'effet', 'suiteId', 'doneVia', 'ressenti'].forEach(function (k) { delete b[k]; });
+      ['pasFini', 'reel', 'effet', 'suiteId', 'doneVia', 'doneBy', 'ressenti'].forEach(function (k) { delete b[k]; });
     }
     if (avance) {
-      var dejaHors = {};
-      taches(p).forEach(function (x) { if (x.hors) dejaHors[x.id] = 1; });
-      var cont = travailContinu(p.blocks, t);
       p = reorganiser(p, { depuis: t, cfg: cfg, suite: suite });
-      out.message = messageSuite(p, t, suite && suite.id, suite && suite.kind, dejaHors, cont, lp);
+      out.message = messageSuite(p, t, suite && suite.id, suite && suite.kind, mode === 'pasfini');
     } else if (suite) {
       var f = fin != null ? fmtHM(fin) : b.end;
       p.blocks.push(merge(suite, { start: f, end: f, hors: true, rang: 9999 }));
-      out.message = 'La fin de ' + suite.title.replace(/ \(suite\)$/, '') + ' attend dans « Ne rentre plus ce soir ».';
+      out.message = 'Pas fini : la fin attend dans « Ne rentre plus ce soir ».';
     }
     out.plan = p;
     return out;
@@ -952,13 +979,17 @@
     var usedMin = blocks.reduce(function (a, b) { return a + b.minutes; }, 0);
     if (input.minimal) notes.unshift('Plan minimal : seulement l’essentiel de ce soir. Le reste attend demain.');
     poserLimites(blocks, ft.free, cfg);
+    var cl = info.cours ? classesOn(info.wd, cfg) : [];
+    var finCours = cl.reduce(function (m, c) { var e = c.end || c.start; return e > m ? e : m; }, '');
     return {
       v: VERSION, date: D, day: info.type, dayLabel: info.label, minimal: !!input.minimal, marge: Math.max(0, freeMin - usedMin),
       windows: info.windows.map(function (w) { return [fmtHM(w[0]), fmtHM(w[1])]; }),
       free: ft.free.map(function (w) { return [fmtHM(w[0]), fmtHM(w[1])]; }),
       blocks: blocks, notes: notes, postponed: built.postponed,
       minutes: work.reduce(function (a, b) { return a + b.minutes; }, 0),
-      overflow: lost.map(function (c) { return { key: c.key, title: c.title, minutes: c.minutes }; })
+      overflow: lost.map(function (c) { return { key: c.key, title: c.title, minutes: c.minutes }; }),
+      finCours: finCours || null,
+      coursDuJour: cl.map(function (c) { return (cfg.subjects[c.s] || cfg.subjects.autre).label; }).filter(function (x, i, a) { return a.indexOf(x) === i; })
     };
   }
 
@@ -1017,7 +1048,7 @@
   return {
     VERSION: VERSION, DEFAULT_CFG: DEFAULT_CFG, withDefaults: withDefaults, merge: merge,
     plan: plan, dayInfo: dayInfo, freeTime: freeTime, buildCandidates: buildCandidates,
-    reviewLesson: reviewLesson, classesOn: classesOn, newLesson: newLesson, newReserve: newReserve, stageLabel: stageLabel, lessonLabel: lessonLabel,
+    reviewLesson: reviewLesson, classesOn: classesOn, newLesson: newLesson, newReserve: newReserve, stageLabel: stageLabel, lessonLabel: lessonLabel, bilanSemaine: bilanSemaine, bilanPhrase: bilanPhrase,
     normalizeEvent: normalizeEvent, isVannaEvent: isVannaEvent, isColle: isColle, colleTeacher: colleTeacher, subjectOf: subjectOf,
     summaryText: summaryText, shortTitle: shortTitle, calendarEvents: calendarEvents, programmeFor: programmeFor,
     terminer: terminer, reorganiser: reorganiser, apercu: apercu, enCours: enCours, premiereAFaire: premiereAFaire, travailContinu: travailContinu,
