@@ -45,6 +45,13 @@ h2{font-size:20px;line-height:1.2;margin:30px 0 10px;font-weight:600}
 .notes li{padding:9px 12px;background:var(--plane);border-radius:10px;font-size:15px}
 .notes li.warn{color:var(--warn)}
 .banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--ink);border-radius:12px;padding:10px 12px;margin:0 0 16px;font-size:15px}
+.banner.pausee{border-color:var(--accent)}
+.row.lien .d span{display:block;font-size:12px;color:var(--mute);margin-top:2px}.lienvu{background:none;border:0;padding:8px 0 0;color:var(--doux);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
+.lgb{margin:6px 0 14px}.lgt{margin:10px 0 4px;font-weight:600}.jours{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}.jr{position:relative;cursor:pointer}
+.jr input{position:absolute;opacity:0;width:1px;height:1px}.jr span{display:inline-block;min-width:44px;padding:9px 6px;text-align:center;border:1px solid var(--rule);border-radius:18px;font-size:14px}
+.jr input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--onAccent);font-weight:600}.jr input:focus-visible+span{outline:2px solid var(--ink)}
+/* en plein écran, le message reste à gauche : il ne cache pas le bouton de fermeture */
+body.focus-on .toast{left:16px;transform:none;max-width:calc(100% - 92px)}.actions.dur{flex-wrap:wrap}.actions.dur .btn{min-width:64px}ol.timeline .pause.toi{color:var(--doux)}
 ol.timeline,ul.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
 .blk{display:grid;grid-template-columns:62px minmax(0,1fr) 46px;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:start}
 .t{font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
@@ -302,6 +309,8 @@ nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;pa
         <div class="actions" style="margin:10px 14px 14px"><button class="btn small" data-act="pdfJoindre">Joindre un PDF de programme</button></div>
       </div>
     </div>
+    <div class="ch-tete"><h2>Notes partagées</h2></div>
+    <div id="liensList"></div>
     <div class="ch-tete"><h2>Tes chapitres</h2><span class="legende"><span><i class="dot v"></i>revue</span><span><i class="dot r"></i>à reprendre</span><span><i class="dot a"></i>à venir</span></span></div>
     <div id="chapList"></div>
   </section>
@@ -437,6 +446,7 @@ function drawToday() {
     return;
   }
   const nm = nowMin(), isToday = plan.date === P.parisNow().date;
+  const enPause = isToday && plan.pause ? plan.pause : null, arret = isToday && plan.arret ? plan.arret : null;
   // Tâche en cours : la première non cochée dont l'heure est arrivée. Elle attend Vassil ; si elle déborde,
   // la suite s'affiche décalée à partir de maintenant (rien n'est enregistré avant « Fait » ou « Pas fini »).
   const cur = isToday ? P.enCours(plan, nm) : null;
@@ -444,7 +454,10 @@ function drawToday() {
   const vue = ap ? ap.plan : plan;
   const work = vue.blocks.filter(b => b.kind !== 'pause' && !b.hors);
   const win = (plan.free && plan.free.length ? plan.free : plan.windows || []);
-  $('#daySub').textContent = work.length
+  const depPause = enPause ? Math.max(0, nm - P.hm(enPause.de)) : 0;
+  $('#daySub').textContent = arret ? 'Soirée terminée à ' + arret + '.' : enPause
+    ? 'En pause depuis ' + enPause.de + (depPause ? ' (' + P.fmtDur(depPause) + ')' : '') + (enPause.jusqua ? (P.hm(enPause.jusqua) > nm ? ', jusqu’à ' + enPause.jusqua : ', elle devait finir à ' + enPause.jusqua) : '') + '. Vanna t’attend.'
+    : work.length
     ? (win.length ? win.map(w => w[0] + ' → ' + w[1]).join(' · ') + ' · ' : '') + P.fmtDur(vue.minutes || 0) + ' prévues' + (vue.marge >= 15 ? ' · ' + P.fmtDur(vue.marge) + ' de temps libre' : '')
     : 'Rien de prévu dans tes créneaux aujourd’hui.';
   // Où tu en es : tâches faites et temps réellement travaillé.
@@ -452,6 +465,7 @@ function drawToday() {
   $('#dayProg').innerHTML = work.length ? '<div class="prog"><span>' + (faites.length ? faites.length + ' sur ' + work.length + ' faites · ' + P.fmtDur(minFaites) + ' de travail' : work.length + (work.length > 1 ? ' tâches' : ' tâche') + (evening ? ' ce soir' : ' aujourd’hui')) + '</span><div class="barre"><i style="width:' + Math.round(100 * faites.length / work.length) + '%"></i></div></div>' : '';
   if (plan.source === 'local') banner.innerHTML = '<div class="banner"><span>Plan calculé à l’instant, pas encore enregistré.</span><button class="btn small primary" data-act="validate">Valider ce plan</button></div>';
   else if (!APP && plan.calSynced === false && S.cfg.calendar.enabled !== false && S.mcp) banner.innerHTML = '<div class="banner"><span>Ces créneaux ne sont pas encore dans ton agenda.</span><button class="btn small primary" data-act="sendCal">Envoyer à l’agenda</button></div>';
+  if (arret) banner.innerHTML += '<div class="banner"><span>Ce qui n’est pas coché revient les jours suivants.</span><button class="btn small" data-act="replan">Reprendre la soirée</button></div>';
   if (plan.minimal && isToday) banner.innerHTML += '<div class="banner"><span>Plan minimal ce soir : seulement l’indispensable.</span><button class="btn small" data-act="complet">Revenir au plan complet</button></div>';
   if (P.weekday(S.D) === 7) banner.innerHTML += '<div class="banner"><span>C’est dimanche : 3 questions pour faire le bilan de ta semaine.</span><button class="btn small primary" data-act="bilan">Faire le bilan</button></div>';
   if (S.ev === 'needs') banner.innerHTML += '<div class="banner"><span>Vanna a besoin de lire ton agenda pour voir tes colles.</span><button class="btn small" data-act="allowCal">Autoriser l’agenda</button></div>';
@@ -466,7 +480,9 @@ function drawToday() {
     return e;
   };
   S.moi = monCompte();
-  const rendre = b => b.kind === 'pause' ? '<li class="pause' + (b.long ? ' vraie' : '') + '">' + (b.long ? 'vraie pause ' + b.minutes + ' min : lève-toi, mange un truc' : 'pause ' + b.minutes + ' min') + '</li>' : blockHTML(b, b.id === hiId, etat(b));
+  const rendre = b => b.kind !== 'pause' ? blockHTML(b, b.id === hiId, etat(b))
+    : b.manuelle ? '<li class="pause vraie toi">' + (b.fini ? 'pause ' + esc(b.start) + ' → ' + esc(b.end) + ' (' + P.fmtDur(b.minutes) + ')' : enPause && enPause.id === b.id ? 'en pause depuis ' + esc(b.start) + (enPause.jusqua ? ', jusqu’à ' + esc(enPause.jusqua) : '') : 'pause ' + b.minutes + ' min') + '</li>'
+    : '<li class="pause' + (b.long ? ' vraie' : '') + '">' + (b.long ? 'vraie pause ' + b.minutes + ' min : lève-toi, mange un truc' : 'pause ' + b.minutes + ' min') + '</li>';
   // Les tâches déjà faites se replient : la tâche en cours reste en haut de l'écran.
   const liste = vue.blocks.filter(b => !b.hors), iPrem = liste.findIndex(b => b.kind !== 'pause' && !b.done);
   const avant = iPrem < 0 ? liste : liste.slice(0, iPrem), apres = iPrem < 0 ? [] : liste.slice(iPrem), faitsAvant = avant.filter(b => b.kind !== 'pause');
@@ -479,12 +495,16 @@ function drawToday() {
     if (faitsAvant.length >= 2) html += '<li class="faits"><button type="button" data-act="voirFaits"><span></span><span class="lien">masquer les tâches faites</span></button></li>';
   }
   html += apres.map(rendre).join('');
-  if (liste.length && iPrem < 0) html += '<li class="empty">Tout est fait pour ' + (evening ? 'ce soir' : 'aujourd’hui') + '.</li>';
-  const hors = vue.blocks.filter(b => b.hors);
-  tl.innerHTML = (html || '<li class="empty">Aucun créneau. Profite, ou ajuste tes horaires du jour.</li>') +
-    (hors.length ? '<li class="hors-titre">Ne rentre plus ce soir</li>' + hors.map(b => blockHTML(b, false, null)).join('') : '');
-  // « Je commence » : la suite repart de maintenant ; le reste dans « Plus ».
-  acts.innerHTML = (isToday && work.some(b => !b.done) ? '<button class="btn primary" data-act="replan">' + (faites.length ? 'Je reprends' : 'Je commence') + '</button>' : '') +
+  if (liste.length && iPrem < 0) html += '<li class="empty">' + (arret ? 'Soirée arrêtée à ' + esc(arret) + '.' : 'Tout est fait pour ' + (evening ? 'ce soir' : 'aujourd’hui') + '.') + '</li>';
+  const hors = vue.blocks.filter(b => b.hors), horsArret = hors.filter(b => b.horsRaison === 'arret'), horsPlace = hors.filter(b => b.horsRaison !== 'arret');
+  tl.innerHTML = (html || '<li class="empty">' + (arret ? 'Rien n’a été coché ce soir.' : 'Aucun créneau. Profite, ou ajuste tes horaires du jour.') + '</li>') +
+    (horsPlace.length ? '<li class="hors-titre">Ne rentre plus ce soir</li>' + horsPlace.map(b => blockHTML(b, false, null)).join('') : '') +
+    (horsArret.length ? '<li class="hors-titre">Reporté : soirée arrêtée à ' + esc(plan.arret) + '</li>' + horsArret.map(b => blockHTML(b, false, null)).join('') : '');
+  // « Je commence » (la suite repart de maintenant), et à côté « Pause / J'arrête » ; le reste dans « Plus ».
+  const resteAFaire = work.some(b => !b.done);
+  acts.innerHTML = (!isToday || arret ? '' : enPause
+      ? '<button class="btn primary" data-act="reprendre">Je reprends</button><button class="btn" data-act="arretOuvrir">J’arrête</button>'
+      : resteAFaire ? '<button class="btn primary" data-act="replan">' + (faites.length ? 'Je reprends' : 'Je commence') + '</button><button class="btn" data-act="pauseOuvrir">Pause / J’arrête</button>' : '') +
     '<button class="btn" data-act="menuSoir">Plus…</button>';
   drawVuCard();
   drawTomorrow();
@@ -498,7 +518,8 @@ function blockHTML(b, hi, etat) {
   const s = b.subject && b.subject !== 'autre' ? subj(b.subject) : null;
   const open = !!S.open[b.id];
   const nL = (b.lessons || []).length, nE = (b.errors || []).length;
-  const duree = b.done && b.reel != null && Math.abs(b.reel - b.minutes) >= 5 ? b.reel + ' min (prévu ' + b.minutes + ')' : b.minutes + ' min';
+  const prevu = b.minutesPrevues != null ? b.minutesPrevues : b.minutes;
+  const duree = b.done && b.reel != null && Math.abs(b.reel - prevu) >= 5 ? b.reel + ' min (prévu ' + prevu + ')' : !b.done && b.travailAvant ? 'encore ' + b.minutes + ' min (' + b.travailAvant + ' déjà faites)' : prevu + ' min';
   const par = b.done && b.doneBy && b.doneBy !== S.moi ? ' · coché par ' + esc(prenom(b.doneBy)) + (b.doneAt ? ' à ' + esc(heureDe(b.doneAt)) : '') : '';
   const meta = '<div class="meta">' + (s ? sw(b.subject) + esc(s.label) + ' · ' : '') + duree + (b.pasFini ? ' · <span class="pf">pas fini</span>' : '') + par +
     (etat && etat.depasse ? ' · <span class="dep">+' + etat.depasse + ' min</span>' : etat && etat.enCours && !b.done ? ' · <span class="dep doux">en cours</span>' : '') + '</div>';
@@ -522,6 +543,7 @@ function blockHTML(b, hi, etat) {
   if (open && b.kind === 'err' && nE) {
     extra += '<ul class="lessons">' + b.errors.map(e => '<li>' + sw(e.subject) + '<span class="lab"><b>' + esc(e.label) + '</b>' + (e.fix ? '<br><span class="fine" style="margin:0">' + esc(e.fix) + '</span>' : '') + '</span></li>').join('') + '</ul>';
   }
+  if (open && b.subject && /^(j0|sr|colle|ds|interro|td|err)$/.test(b.kind)) extra += boutonsLiens(b.subject);
   const firstJ0 = (currentPlan() || { blocks: [] }).blocks.find(x => x.kind === 'j0');
   if (open && b.kind === 'j0' && firstJ0 && firstJ0.id === b.id) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="vuOuvrir">Noter ce que j’ai vu en cours</button></div>';
   if (open && (b.kind === 'td' || b.kind === 'ds' || b.kind === 'colle')) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="errNew" data-s="' + esc(b.subject || '') + '">+ Noter une erreur</button></div>';
@@ -548,7 +570,8 @@ function j0Form() {
     '<label class="j0tete"><input type="checkbox" data-s="' + x + '"' + (on ? ' checked' : '') + '>' + sw(x) + '<b>' + esc(subj(x).label) + '</b></label>' +
     '<input type="text" data-ch="' + x + '" list="ch-' + x + '" placeholder="Chapitre" value="' + esc((S.cfg.current || {})[x] || '') + '">' +
     '<datalist id="ch-' + x + '">' + chapsOf(x).map(c => '<option value="' + esc(c.title) + '">').join('') + '</datalist>' +
-    j0Parts(x) + '<input type="text" class="pt" data-pt="' + x + '" placeholder="Autre partie (facultatif)"></div>';
+    j0Parts(x) + '<input type="text" class="pt" data-pt="' + x + '" placeholder="Autre partie (facultatif)">' +
+    liensDe(x).map(l => '<button type="button" class="lienvu" data-act="lienOuvrir" data-l="' + esc(l.id) + '">' + esc(nomLien(l)) + ' ↗</button>').join('') + '</div>';
   const autres = subs.filter(x => todays.indexOf(x) < 0);
   return '<div class="j0form" id="j0form">' + todays.map(x => carte(x, true)).join('') + autres.map(x => carte(x, false)).join('') +
     (autres.length ? '<button type="button" class="btn small ghost" data-act="j0autres">+ Une autre matière</button>' : '') +
@@ -609,7 +632,11 @@ function drawFocus() {
   const plan = currentPlan(); if (!plan) { finFocus(); return; }
   const nm = nowMin(), cur = P.enCours(plan, nm), ap = cur ? P.apercu(plan, nm, S.cfgDoc || {}) : null;
   let h = '<button type="button" class="fx" data-act="focusFin" aria-label="Fermer">×</button>';
-  if (!cur) {
+  if (plan.pause) {
+    const next = P.premiereAFaire(plan), dep = Math.max(0, nm - P.hm(plan.pause.de));
+    h += '<div class="fz"><p class="k">En pause depuis ' + esc(plan.pause.de) + '</p><h2>' + (dep ? esc(P.fmtDur(dep)) + ' de pause' : 'Pause') + '</h2>' + (plan.pause.jusqua ? '<p class="detail">Prévue jusqu’à ' + esc(plan.pause.jusqua) + '.</p>' : '') +
+      (next ? '<p class="detail">Au retour : ' + esc(next.title) + (next.travailAvant ? ', il en reste ' + esc(P.fmtDur(next.minutes)) : '') + '.</p>' : '') + '</div><div class="fb"><button type="button" class="btn primary" data-act="reprendre">Je reprends</button></div>';
+  } else if (!cur) {
     const next = P.premiereAFaire(plan);
     h += next ? '<div class="fz"><p class="k">Pause</p><h2>Reprise à ' + esc(next.start) + '</h2><p class="detail">Ensuite : ' + esc(next.title) + '.</p></div>' : '<div class="fz"><h2>Tout est fait pour ce soir.</h2></div>';
   } else {
@@ -620,13 +647,13 @@ function drawFocus() {
       (cur.detail ? '<p class="detail">' + esc(cur.detail) + '</p>' : '') +
       ((cur.lessons || []).length ? '<ul class="fl">' + cur.lessons.map(l => '<li>' + sw(l.subject) + esc(l.label) + '</li>').join('') + '</ul>' : '') +
       ((cur.errors || []).length ? '<ul class="fl">' + cur.errors.map(e => '<li>' + sw(e.subject) + esc(e.label) + (e.fix ? '<br><span class="fine">' + esc(e.fix) + '</span>' : '') + '</li>').join('') + '</ul>' : '') +
-      '</div><div class="fb"><button type="button" class="btn primary" data-act="focusFait">Fait ✓</button><button type="button" class="btn" data-act="focusPasFini">Pas fini, je passe à la suite</button></div>';
+      '</div><div class="fb"><button type="button" class="btn primary" data-act="focusFait">Fait ✓</button><button type="button" class="btn" data-act="focusPasFini">Pas fini, je passe à la suite</button><button type="button" class="btn" data-act="pauseOuvrir">Pause</button></div>';
   }
   h += '<label class="fe"><input type="checkbox" data-act="focusEcran"' + (S.ecran ? ' checked' : '') + '> Garder l’écran allumé</label>';
   el.innerHTML = h; el.hidden = false;
 }
-function ouvrirFocus() { S.focus = true; clearInterval(S.focusT); S.focusT = setInterval(drawFocus, 15000); drawFocus(); }
-function finFocus() { S.focus = false; clearInterval(S.focusT); ecran(false); drawFocus(); }
+function ouvrirFocus() { S.focus = true; document.body.classList.add('focus-on'); clearInterval(S.focusT); S.focusT = setInterval(drawFocus, 15000); drawFocus(); }
+function finFocus() { S.focus = false; document.body.classList.remove('focus-on'); clearInterval(S.focusT); ecran(false); drawFocus(); }
 function ecran(on) {
   S.ecran = !!on;
   try {
@@ -776,6 +803,14 @@ function drawSet() {
     numF('cp.maths', 'Prépa colle de maths', c.collePrep.maths) + numF('cp.physique', 'Prépa colle de physique', c.collePrep.physique) +
     numF('cp.chimie', 'Prépa colle de chimie', c.collePrep.chimie) + numF('cp.anglais', 'Prépa colle d’anglais', c.collePrep.anglais) +
     numF('srCap', 'Révisions : au plus par soir (min)', c.sr.capMin) + '</div>';
+  // Petits créneaux de langues (2.12) : durée, jours, activités qui tournent.
+  const lgBloc = (k, nom) => {
+    const L = (c.langues || {})[k] || {}, j = L.jours || [];
+    return '<div class="lgb"><p class="lgt">' + nom + '</p><div class="two">' + numF('lg.' + k + '.min', 'Durée (min, 0 = jamais)', L.minutes || 0) + '</div>' +
+      '<div class="jours" role="group" aria-label="Jours ' + (k === 'anglais' ? 'd’anglais' : 'de français') + '">' + [1, 2, 3, 4, 5, 6, 7].map(d => '<label class="jr"><input type="checkbox" data-k="lg.' + k + '.j" data-d="' + d + '"' + (j.indexOf(d) >= 0 ? ' checked' : '') + '><span>' + WD[d].slice(0, 3) + '</span></label>').join('') + '</div>' +
+      '<label class="field"><span>Ce que tu y fais : une activité par ligne, « Titre : consigne »</span><textarea data-k="lg.' + k + '.act" rows="4">' + esc((L.activites || []).join('\n')) + '</textarea></label></div>';
+  };
+  h += '<h2>Français et anglais</h2><p class="fine" style="margin-top:0">Un petit créneau certains soirs ; l’activité change d’une fois sur l’autre. Rien les jours de colle, de DS ou d’interro de la matière, ni en plan minimal.</p>' + lgBloc('anglais', 'Anglais') + lgBloc('francais', 'Français');
   const avance = '<h2>Avancé</h2><div class="two">' + numF('blockMaxMin', 'Tâche la plus longue d’un seul tenant (min)', c.blockMaxMin) + '</div>' +
     '<label class="field"><span>Rythme des révisions (jours après le cours)</span><input type="text" data-k="sr" value="' + esc(c.sr.intervals.join(', ')) + '"></label>';
   h += '<h2>Agenda</h2><label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calOn"' + (c.calendar.enabled !== false ? ' checked' : '') + '> Écrire mes créneaux dans l’agenda « Devoirs »</label>' +
@@ -790,7 +825,8 @@ function drawSet() {
     if (!WEB) {
     h += '<h2>Notifications</h2>' + ck('debutSoiree', 'Début de soirée', pr.debutSoiree) + ck('debut', 'Début de chaque créneau', pr.debut) + ck('fin', 'Fin de créneau : « Fini ? »', pr.fin) +
       ck('bilan', 'Bilan de fin de soirée', pr.bilan) + ck('veille', 'Colles du lendemain', pr.veille) + ck('fait', 'Bouton « Fait ✓ » dans les notifications', pr.fait) +
-      ck('vuCours', '« Qu’as-tu vu en cours ? » les jours de cours', pr.vuCours !== false) + ck('semaine', 'Bilan de la semaine, le dimanche', pr.semaine !== false);
+      ck('vuCours', '« Qu’as-tu vu en cours ? » les jours de cours', pr.vuCours !== false) + ck('semaine', 'Bilan de la semaine, le dimanche', pr.semaine !== false) +
+      ck('seance', 'Séance en direct après « Je commence » (barre d’état, Now Bar)', pr.seance !== false) + enDirectHTML();
     const sites = c.veille || [];
     h += '<h2>Sites suivis</h2><p class="fine" style="margin-top:0">Vanna les ouvre depuis ton téléphone quand tu ouvres l’appli (au plus toutes les 3 h) et te signale ce qui a changé, avec les nouveaux PDF de programmes. Tes mails, ton cahier de prépa et ton reMarkable passent par la tâche du matin et de 17h.</p>' +
       (sites.length ? '<ul class="list">' + sites.map((x, k) => '<li class="row" style="cursor:default"><div class="d"><b style="font-size:14px">' + esc(subj(x.matiere || 'autre').label) + '</b></div><div><div class="ti">' + esc(x.nom) + '</div><div class="su">' + esc(x.mode === 'rss' ? 'flux RSS personnel' : P.trunc(x.url, 48)) + (x.mode === 'rendu' ? ' · page animée' : '') + (x.connexion ? (window.VannaNatif.connecte && window.VannaNatif.connecte(x.connexion) ? ' · connecté' : ' · pas connecté') : '') + '</div>' + (x.connexion ? '<button class="btn small" type="button" data-act="siteCnx" data-k="' + k + '" style="margin-top:6px">Se connecter</button>' : '') + '</div><button class="btn small ghost" type="button" data-act="siteDel" data-k="' + k + '">Retirer</button></li>').join('') + '</ul>' : '<p class="empty">Aucun site suivi.</p>') +
@@ -867,6 +903,14 @@ function syncAction(act) {
   else if (act === 'syncMaint') N.syncMaintenant();
   else if (act === 'syncDeco') N.syncDeconnexion();
 }
+// Notification en direct (Android 16, Now Bar de One UI 8) : le téléphone doit l'autoriser pour Vanna.
+function enDirectHTML() {
+  let d = {}; try { d = JSON.parse((window.VannaNatif.enDirect && window.VannaNatif.enDirect()) || '{}'); } catch (e) { d = {}; }
+  if (!d.android16) return '<p class="fine" style="margin:0 0 10px">Ton téléphone n’a pas encore Android 16 : la séance s’affiche comme une notification ordinaire.</p>';
+  return d.permis === false
+    ? '<p class="fine" style="margin:0 0 6px">Ton téléphone n’autorise pas encore les notifications en direct de Vanna (Now Bar).</p><div class="actions" style="margin:0 0 10px"><button class="btn small" type="button" data-act="enDirect">Les autoriser</button></div>'
+    : '<p class="fine" style="margin:0 0 10px">Notifications en direct autorisées : la séance apparaît dans la barre d’état et la Now Bar.</p>';
+}
 function numF(k, lab, v) { return '<label class="field"><span>' + esc(lab) + '</span><input type="number" min="0" max="600" step="5" data-k="' + k + '" value="' + esc(v) + '"></label>'; }
 function readSet() {
   const f = $('#setForm'), c = S.cfg;
@@ -884,7 +928,14 @@ function readSet() {
   const box = (k, d) => { const el = f.querySelector('[data-k="' + k + '"]'); return el ? el.checked : d; };
   const iv = f.querySelector('[data-k="sr"]').value.split(/[^0-9]+/).filter(Boolean).map(Number).filter((x, i, a) => i === 0 || x > a[i - 1]);
   const ivs = iv.length >= 2 ? (iv[0] === 0 ? iv : [0].concat(iv)) : c.sr.intervals;
+  const lgR = k => {
+    const L = (c.langues || {})[k] || {}, ta = f.querySelector('[data-k="lg.' + k + '.act"]');
+    if (!ta) return L;
+    return Object.assign({}, L, { minutes: num('lg.' + k + '.min'), jours: [...f.querySelectorAll('[data-k="lg.' + k + '.j"]')].filter(x => x.checked).map(x => +x.dataset.d),
+      activites: ta.value.split('\n').map(x => x.trim()).filter(Boolean) });
+  };
   return {
+    langues: { anglais: lgR('anglais'), francais: lgR('francais') },
     windows: wins, holidays: hol, j0DefaultMin: num('j0DefaultMin'), longPause: { afterMin: Math.max(45, num('lpApres')), min: Math.max(5, num('lpMin')) }, blockMaxMin: Math.max(30, num('blockMaxMin')),
     collePrep: Object.assign({}, c.collePrep, { maths: num('cp.maths'), physique: num('cp.physique'), chimie: num('cp.chimie'), anglais: num('cp.anglais') }),
     sr: Object.assign({}, c.sr, { capMin: num('srCap'), intervals: ivs, minutes: ivs.map((x, i) => (c.sr.minutes[i] != null ? c.sr.minutes[i] : 10)) }),
@@ -909,7 +960,7 @@ window.__vannaOuvrirBloc = (date, id, feuille, action) => {
 // Depuis une notification : « Qu’as-tu vu en cours ? » ou le bilan du dimanche.
 window.__vannaOuvrir = action => {
   if (location.hash !== '#aujourdhui') location.hash = '#aujourdhui';
-  setTimeout(() => { if (action === 'vuencours') vuSheet(); else if (action === 'bilan') bilanSheet(); }, 300);
+  setTimeout(() => { if (action === 'vuencours') vuSheet(); else if (action === 'bilan') bilanSheet(); else if (action === 'focus' && currentPlan()) ouvrirFocus(); }, 300);
 };
 // Bouton retour d'Android : ferme la feuille ouverte, puis revient à « Aujourd’hui », sinon laisse l'appli se fermer.
 window.__vannaRetour = () => {
@@ -1104,7 +1155,30 @@ function drawProgs() {
   $('#progTete').innerHTML = '<span class="tx"><span class="nm">Programmes à venir</span><span class="rs">' + (p0 ? 'Prochain : ' + esc(P.fmtDay(p0.d).split(' ').slice(0, 2).join(' ')) + ' · ' + esc(p0.t) + ' · <span style="color:' + (p0.ok ? 'var(--mute)' : 'var(--warn)') + '">' + esc(p0.ok ? P.trunc(p0.r, 40) : 'chapitres à choisir') + '</span>' : 'Rien dans les jours qui viennent') + '</span></span><span class="rs" style="font-variant-numeric:tabular-nums">' + (rows.length || '') + '</span>' + CHEV;
   $('#progCorps').hidden = !O.prog;
 }
-function drawCours() { drawProgs(); drawChapters(); }
+function drawCours() { drawProgs(); drawLiens(); drawChapters(); }
+/* ---------- notes partagées (2.12) ---------- */
+// Liens vers des notes tenues ailleurs (cahiers GoodNotes de Jeanne, en direct) : par matière, pour vous deux.
+function liensDe(s) { return (S.liens || []).filter(x => x.url && (!s || x.subject === s)); }
+function nomLien(x) { return x.titre || ('Notes' + (x.par && x.par !== S.moi ? ' de ' + prenom(x.par) : '')); }
+function boutonsLiens(s) { const L = liensDe(s); return L.length ? '<div class="actions" style="margin-top:10px">' + L.map(x => '<button class="btn small" data-act="lienOuvrir" data-l="' + esc(x.id) + '">' + esc(nomLien(x)) + ' ↗</button>').join('') + '</div>' : ''; }
+function drawLiens() {
+  const el = $('#liensList'); if (!el) return;
+  const L = liensDe(null).sort((a, b) => (a.subject || '').localeCompare(b.subject || '') || nomLien(a).localeCompare(nomLien(b)));
+  el.innerHTML = (L.length ? '<ul class="list">' + L.map(x => '<li class="row lien" data-act="lienOuvrir" data-l="' + esc(x.id) + '"><div class="d">' + sw(x.subject || 'autre') + '<span>' + esc(subj(x.subject || 'autre').label) + '</span></div><div><div class="ti">' + esc(nomLien(x)) + '</div><div class="su">' +
+      (/goodnotes/i.test(x.url) ? 'GoodNotes, en direct' : esc(P.trunc(x.url.replace(/^https?:\/\//, ''), 40))) + (x.par ? ' · ajouté par ' + esc(x.par === S.moi ? 'toi' : prenom(x.par)) : '') + '</div></div>' +
+      '<button class="btn small ghost" type="button" data-act="lienEdit" data-l="' + esc(x.id) + '" aria-label="Modifier ce lien">Modifier</button></li>').join('') + '</ul>'
+    : '<p class="empty">Aucun lien pour l’instant. Un cahier GoodNotes partagé (Partager → lien de partage) s’ouvre ici en direct, et dans les tâches de sa matière.</p>') +
+    '<div class="actions"><button class="btn small" data-act="lienEdit">+ Ajouter un lien de notes</button></div>';
+}
+function lienSheet(x, pre) {
+  const subs = Object.keys(S.cfg.subjects), v = Object.assign({ url: '', subject: 'physique', titre: '' }, pre || {}, x || {});
+  openSheet('<h3>' + (x ? 'Lien de notes' : 'Ajouter un lien de notes') + '</h3><form id="lienForm" data-id="' + esc(x ? x.id : '') + '">' +
+    '<label class="field"><span>Lien (GoodNotes, Drive…)</span><input type="url" name="url" required value="' + esc(v.url) + '" placeholder="https://share.goodnotes.com/s/…"></label>' +
+    '<label class="field"><span>Matière</span><select name="subject">' + subs.map(k => '<option value="' + k + '"' + (v.subject === k ? ' selected' : '') + '>' + esc(subj(k).label) + '</option>').join('') + '</select></label>' +
+    '<label class="field"><span>Nom</span><input type="text" name="titre" maxlength="80" value="' + esc(v.titre) + '" placeholder="ex. Cahier de physique de Jeanne"></label>' +
+    '<p class="fine">Tous ceux qui ont un lien GoodNotes peuvent écrire dans le cahier : garde-le pour vous deux, dans Vanna.</p>' +
+    '<div class="actions"><button class="btn primary" type="submit">Enregistrer</button>' + (x ? '<button class="btn ghost" type="button" data-act="lienDel">Retirer</button>' : '') + '<button class="btn ghost" type="button" data-act="close">Fermer</button></div></form>', 'lien');
+}
 // Ce à quoi un programme peut se rattacher : les colles de la matière (par semaine) et ses DS ou interros.
 function ciblesProg(s) {
   const out = [], vus = {};
@@ -1584,9 +1658,9 @@ async function toggleBlock(id) {
 }
 // Révisions et erreurs : comment ça s'est passé, séance par séance. Le temps, Vanna le mesure toute seule.
 function aNoter(b) { return ((b.kind === 'sr' || b.kind === 'j0' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro') && (b.lessons || []).length) || (b.kind === 'err' && (b.errors || []).length); }
-function doneSheet(b, mode) {
-  const pf = mode === 'pasfini', def = pf ? 'skip' : 'ok';
-  const sel = S.doneSel = { id: b.id, results: {}, mode: mode };
+function doneSheet(b, mode, o) {
+  const pf = mode === 'pasfini', def = pf ? 'skip' : 'ok', arret = !!(o && o.arret);
+  const sel = S.doneSel = { id: b.id, results: {}, mode: mode, arret: arret };
   let h = '<h3>' + (pf ? 'Pas fini · ' : '✓ ') + esc(b.title) + '</h3>';
   if (pf) h += '<p class="fine" style="margin:0 0 8px">Dis ce que tu as eu le temps de revoir : le reste revient ce soir s’il y a la place, sinon les jours suivants.</p>';
   if ((b.kind === 'sr' || b.kind === 'j0' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro') && (b.lessons || []).length) {
@@ -1599,7 +1673,7 @@ function doneSheet(b, mode) {
       return '<li><span>' + sw(e.subject) + ' ' + esc(e.label) + '</span><span class="seg" data-grp="' + esc(e.id) + '">' + (pf ? '<button data-act="res" data-v="skip" aria-pressed="true">Pas refait</button>' : '') +
         '<button data-act="res" data-v="rate">Raté</button><button data-act="res" data-v="ok"' + (pf ? '' : ' aria-pressed="true"') + '>Réussi</button></span></li>'; }).join('') + '</ul>';
   }
-  h += '<div class="actions">' + (pf ? '<button class="btn primary" data-act="valFin" data-v="pasfini">Je passe à la suite</button>' : '<button class="btn primary" data-act="valFin" data-v="fait">C’est fait ✓</button>') + '</div>';
+  h += '<div class="actions">' + (pf ? '<button class="btn primary" data-act="valFin" data-v="pasfini">' + (arret ? 'J’arrête là' : 'Je passe à la suite') + '</button>' : '<button class="btn primary" data-act="valFin" data-v="fait">' + (arret ? 'C’est fait ✓, j’arrête' : 'C’est fait ✓') + '</button>') + '</div>';
   if (!pf && (b.kind === 'td' || b.kind === 'ds' || b.kind === 'colle')) h += '<div class="actions"><button class="btn small" data-act="errNew" data-s="' + esc(b.subject || '') + '">+ Noter une erreur de cette séance</button></div>';
   h += '<div class="actions"><button class="btn ghost" data-act="close">Annuler</button></div>';
   openSheet(h);
@@ -1609,6 +1683,49 @@ async function pasFini(id) {
   const b = plan.blocks.find(x => x.id === id); if (!b || b.done) return;
   if (aNoter(b)) { doneSheet(b, 'pasfini'); return; }
   await terminerBloc(id, 'pasfini', {});
+}
+/* ---------- pause et arrêt (2.12) ---------- */
+// La tâche en cours (ou mise en pause) : celle que « J'arrête » doit régler d'abord.
+function tacheEnCours(pl) { const c = pl && P.premiereAFaire(pl); return c && (P.hm(c.start) <= nowMin() || (pl.pause && pl.pause.bloc === c.id)) ? c : null; }
+function pauseSheet(arretSeul) {
+  const pl = currentPlan(); if (!pl) return;
+  const c = tacheEnCours(pl), nm = nowMin();
+  const fait = c ? (pl.pause && pl.pause.bloc === c.id ? 0 : Math.max(0, nm - P.hm(c.start))) + (c.travailAvant || 0) : 0;
+  let h = '<h3>' + (arretSeul ? 'Tu arrêtes pour ce soir ?' : 'Pause ou arrêt ?') + '</h3>' + (c ? '<p class="fine" style="margin-top:0">En cours : ' + esc(c.title) + (fait ? ' (' + P.fmtDur(fait) + ' de fait)' : '') + '.</p>' : '');
+  if (!arretSeul) h += '<h4 class="bq">Une pause</h4><div class="actions dur">' + [5, 10, 15, 25].map(m => '<button class="btn" data-act="pause" data-min="' + m + '">' + m + ' min</button>').join('') + '<button class="btn" data-act="pause" data-min="0">Sans durée</button></div>' +
+    '<p class="fine">' + (c ? 'La tâche reprendra après, avec le temps qu’il lui reste ; la suite se décale.' : 'La suite se décale d’autant.') + ' Touche « Je reprends » en revenant : Vanna t’attend.</p><h4 class="bq">Arrêter pour ce soir</h4>';
+  h += c ? '<div class="actions"><button class="btn" data-act="arret" data-mode="fait">C’était fini, j’arrête</button><button class="btn" data-act="arret" data-mode="pasfini">Pas fini, j’arrête</button></div>'
+    : '<div class="actions"><button class="btn" data-act="arret">J’arrête pour ce soir</button></div>';
+  h += '<p class="fine">Ce qui n’est pas coché sort de la soirée : devoirs, révisions et erreurs reviennent les jours suivants. Plus de notification ce soir ; « Reprendre la soirée » si tu changes d’avis.</p><div class="actions"><button class="btn ghost" data-act="close">Fermer</button></div>';
+  openSheet(h, 'pause');
+}
+async function pauseSoiree(min) {
+  const pl = currentPlan(); if (!pl) return;
+  const pn = P.parisNow();
+  const r = P.pauser(pl, { now: P.hm(pn.time), nowIso: nowISO(), minutes: min, cfg: S.cfgDoc || {}, par: monCompte() });
+  if (!r.plan) return;
+  const snap = { plan: JSON.parse(JSON.stringify(pl)), local: !S.plan, docs: [] };
+  await ecrirePlan(r.plan);
+  if (S.focus) drawFocus();
+  toast(r.message, 6000, { label: 'Annuler', fn: () => annulerCoche(snap) });
+}
+async function reprendreSoiree() {
+  const pl = currentPlan(); if (!pl || !pl.pause) return;
+  const r = P.reprendre(pl, { now: nowMin(), cfg: S.cfgDoc || {} });
+  if (!r.plan) return;
+  const snap = { plan: JSON.parse(JSON.stringify(pl)), local: !S.plan, docs: [] };
+  await ecrirePlan(r.plan);
+  if (S.focus) drawFocus();
+  toast(r.message, 6000, { label: 'Annuler', fn: () => annulerCoche(snap) });
+}
+async function arreterSoiree(snapAvant) {
+  const pl = currentPlan(); if (!pl) return;
+  const r = P.arreter(pl, { now: nowMin(), nowIso: nowISO(), par: monCompte() });
+  if (!r.plan) return;
+  const snap = snapAvant || { plan: JSON.parse(JSON.stringify(pl)), local: !S.plan, docs: [] };
+  await ecrirePlan(r.plan);
+  if (S.focus) finFocus();
+  toast(r.message, 8000, { label: 'Annuler', fn: () => annulerCoche(snap) });
 }
 // Fait, pas fini ou décoché : le moteur fait le reste (effets, et la suite repart de maintenant si c'était la tâche en cours).
 async function terminerBloc(id, mode, opt) {
@@ -1621,27 +1738,31 @@ async function terminerBloc(id, mode, opt) {
   const garde = (col, arr, list) => list.forEach(x => { const o = arr.find(d => d.id === x.id); if (!o) return; const old = {}; Object.keys(x.upd).forEach(k => { old[k] = o[k] === undefined ? null : JSON.parse(JSON.stringify(o[k])); }); snap.docs.push({ col, arr, id: x.id, old }); });
   garde('items', S.items, r.items); garde('lessons', S.lessons, r.lessons); garde('errors', S.errors, r.errors);
   const changed = r.plan.blocks.filter(x => { const o = plan.blocks.find(y => y.id === x.id); return o && !!o.done !== !!x.done; });
-  if (S.plan) {
-    S.plan = Object.assign({}, S.plan, { blocks: r.plan.blocks, minutes: r.plan.minutes, marge: r.plan.marge, seq: r.plan.seq || 0 });
-    render();
-    await write('plans/' + S.plan.date, 'update', { blocks: r.plan.blocks, minutes: r.plan.minutes, marge: r.plan.marge, seq: r.plan.seq || 0, updatedAt: nowISO() });
-  } else await savePlan(Object.assign({}, plan, r.plan), { calSynced: false });
+  S.dernierSnap = snap;
+  await ecrirePlan(r.plan);
   for (const x of r.errors) { const E = S.errors.find(e => e.id === x.id); if (E) Object.assign(E, x.upd); await write('errors/' + x.id, 'update', x.upd); }
   for (const x of r.lessons) { const L = S.lessons.find(l => l.id === x.id); if (L) Object.assign(L, x.upd); await write('lessons/' + x.id, 'update', x.upd); }
   for (const x of r.items) { const it = S.items.find(i => i.id === x.id); if (it) Object.assign(it, x.upd); await write('items/' + x.id, 'update', Object.assign({}, x.upd, { updatedAt: nowISO() })); }
   if (!opt.fromCal) changed.forEach(x => markCal(x));
   render();
   if (opt.fromCal) return changed;
-  if (mode !== 'annuler') toast(r.message || (mode === 'pasfini' ? 'Noté : pas fini.' : '✓ Coché.'), 6000, { label: 'Annuler', fn: () => annulerCoche(snap) });
+  if (mode !== 'annuler' && !opt.silencieux) toast(r.message || (mode === 'pasfini' ? 'Noté : pas fini.' : '✓ Coché.'), 6000, { label: 'Annuler', fn: () => annulerCoche(snap) });
   return changed;
+}
+// Ce qu'une coche, une pause ou un arrêt change dans le plan du soir (null efface : plus de pause, plus d'arrêt).
+const CHAMPS_SOIREE = ['blocks', 'minutes', 'marge', 'seq', 'pause', 'arret', 'arretAt', 'arretPar', 'lance'];
+async function ecrirePlan(nv) {
+  if (!S.plan) { await savePlan(Object.assign({}, nv), { calSynced: false }); return; }
+  const ch = {};
+  CHAMPS_SOIREE.forEach(k => { ch[k] = nv[k] === undefined ? null : nv[k]; });
+  if (ch.seq == null) ch.seq = 0;
+  S.plan = Object.assign({}, S.plan, ch);
+  render();
+  await write('plans/' + S.plan.date, 'update', Object.assign({}, ch, { updatedAt: nowISO() }));
 }
 async function annulerCoche(snap) {
   if (snap.local) await savePlan(snap.plan, { calSynced: false });
-  else {
-    S.plan = Object.assign({}, S.plan, { blocks: snap.plan.blocks, minutes: snap.plan.minutes, marge: snap.plan.marge, seq: snap.plan.seq || 0 });
-    render();
-    await write('plans/' + S.plan.date, 'update', { blocks: snap.plan.blocks, minutes: snap.plan.minutes, marge: snap.plan.marge, seq: snap.plan.seq || 0, updatedAt: nowISO() });
-  }
+  else await ecrirePlan(snap.plan);
   for (const d of snap.docs) { const o = d.arr.find(x => x.id === d.id); if (o) Object.assign(o, d.old); await write(d.col + '/' + d.id, 'update', Object.assign({}, d.old, d.col === 'items' ? { updatedAt: nowISO() } : {})); }
   render();
   toast('Annulé : tout est revenu comme avant.');
@@ -1747,6 +1868,9 @@ async function replan(minimal, opts) {
   let n = 0;
   const blocks = keep.slice().sort((a, b) => P.hm(a.start) - P.hm(b.start)).map(b => Object.assign({}, b, { id: 'k' + (++n) })).concat(fresh.blocks.filter(b => !(b.kind !== 'pause' && doneKeys.indexOf(base(b)) >= 0)).map(b => Object.assign({}, b, { id: (b.kind === 'pause' ? 'q' : 'r') + (++n) })));
   const plan = Object.assign({}, fresh, { blocks, minutes: blocks.filter(b => b.kind !== 'pause').reduce((a, b) => a + b.minutes, 0), source: 'app', cal: (S.plan && S.plan.cal) || {} });
+  // Ce que la soirée sait déjà : « Vu en cours » noté, soirée lancée par « Je commence » (notification en direct).
+  if (old && old.date === plan.date) ['vu', 'lance'].forEach(k => { if (old[k]) plan[k] = old[k]; });
+  if (opts && opts.lance) plan.lance = nowISO();
   await commitPlan(plan, opts && opts.silencieux);
 }
 
@@ -1809,6 +1933,8 @@ function devine(text) {
 }
 async function capture(text) {
   if (!S.db) { toast('Ouvre Vanna dans claude.ai pour enregistrer.'); return; }
+  const gn = String(text).match(/https?:\/\/[^\s]*goodnotes\.com\/[^\s]*/i);
+  if (gn) { $('#capText').value = ''; lienSheet(null, { url: gn[0], subject: P.subjectOf(text) || 'physique' }); return; }
   if (!S.sample) { if (APP) { showParsed(devine(text), text, 'Vérifie avant d’enregistrer :'); return; } await toInbox(text); return; }
   openSheet('<h3>Vanna range ta note…</h3><p class="fine">« ' + esc(P.trunc(text, 160)) + ' »</p>');
   try {
@@ -1872,7 +1998,26 @@ document.addEventListener('click', async ev => {
       case 'done': await toggleBlock(blk.dataset.id); break;
       case 'lok': case 'lfr': case 'lrt': { const L = S.lessons.find(x => x.id === el.dataset.l); if (L) await reviewL(L, act === 'lok' ? 'ok' : act === 'lfr' ? 'fragile' : 'rate'); break; }
       case 'res': { const g = el.closest('[data-grp]'); if (!g || !S.doneSel) break; S.doneSel.results[g.dataset.grp] = el.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === el))); break; }
-      case 'valFin': { const sel = S.doneSel; closeSheet(); if (sel) { S.doneSel = null; await terminerBloc(sel.id, el.dataset.v, { results: sel.results }); } break; }
+      case 'valFin': { const sel = S.doneSel; closeSheet(); if (sel) { S.doneSel = null; await terminerBloc(sel.id, el.dataset.v, { results: sel.results, silencieux: sel.arret }); if (sel.arret) await arreterSoiree(S.dernierSnap); } break; }
+      case 'pauseOuvrir': pauseSheet(false); break;
+      case 'enDirect': if (window.VannaNatif.ouvrirEnDirect) window.VannaNatif.ouvrirEnDirect(); break;
+      case 'lienOuvrir': { const x = (S.liens || []).find(y => y.id === el.dataset.l); if (x && window.VannaNatif && window.VannaNatif.ouvrirLien) window.VannaNatif.ouvrirLien(x.url); else if (x) window.open(x.url, '_blank', 'noopener'); break; }
+      case 'lienEdit': { ev.stopPropagation && ev.stopPropagation(); lienSheet((S.liens || []).find(y => y.id === el.dataset.l) || null); break; }
+      case 'lienDel': { const id = $('#lienForm').dataset.id; confirmSheet('Retirer ce lien ?', 'Le cahier lui-même ne change pas : Vanna oublie seulement le lien.', 'Retirer', async () => { closeSheet(); await write('liens/' + id, 'del'); toast('Lien retiré.'); }); break; }
+      case 'arretOuvrir': pauseSheet(true); break;
+      case 'pause': closeSheet(); await pauseSoiree(+el.dataset.min || 0); break;
+      case 'reprendre': closeSheet(); await reprendreSoiree(); break;
+      case 'arret': {
+        const pl = currentPlan(), c = pl && P.premiereAFaire(pl), mode = el.dataset.mode;
+        const enC = c && (P.hm(c.start) <= nowMin() || (pl.pause && pl.pause.bloc === c.id)) ? c : null;
+        closeSheet();
+        if (enC && mode) {
+          if (aNoter(enC)) { doneSheet(enC, mode, { arret: true }); break; }
+          await terminerBloc(enC.id, mode, { silencieux: true });
+          await arreterSoiree(S.dernierSnap);
+        } else await arreterSoiree(null);
+        break;
+      }
       case 'pasFini': await pasFini(blk.dataset.id); break;
       case 'minimal': closeSheet(); await replan(true); break;
       case 'complet': closeSheet(); await replan(false); break;
@@ -1987,7 +2132,7 @@ document.addEventListener('click', async ev => {
       case 'validate': await commitPlan(currentPlan()); break;
       case 'sendCal': await syncCal(currentPlan()); break;
       case 'replan': {
-        closeSheet(); await replan(undefined, { silencieux: true });
+        closeSheet(); await replan(undefined, { silencieux: true, lance: true });
         const pl = currentPlan(), c = pl && P.enCours(pl, nowMin());
         toast(c ? 'C’est parti : ' + c.title + ', jusqu’à ' + c.end + '.' : 'Plan refait à partir de maintenant.');
         break;
@@ -2086,6 +2231,18 @@ document.addEventListener('submit', async ev => {
     // Une préparation déjà prévue aujourd'hui en tient compte tout de suite.
     const pl = currentPlan();
     if (pl && pl.date === S.D && pl.blocks.some(x => !x.done && (x.key || '').indexOf(cle) === 0)) await replan();
+    return;
+  }
+  if (f.id === 'lienForm') {
+    const fd = new FormData(f), id = f.dataset.id || newId(), url = String(fd.get('url') || '').trim();
+    if (!/^https?:\/\//i.test(url)) { toast('Colle un lien qui commence par https://'); return; }
+    const old = (S.liens || []).find(x => x.id === id);
+    const doc = Object.assign({}, old || {}, { url: url, subject: String(fd.get('subject') || 'autre'), titre: String(fd.get('titre') || '').trim(), updatedAt: nowISO() });
+    delete doc.id;
+    if (!old) { doc.par = monCompte(); doc.createdAt = nowISO(); }
+    closeSheet();
+    await write('liens/' + id, 'set', doc);
+    toast(old ? 'Lien mis à jour.' : 'Lien ajouté : il s’ouvre depuis Cours et les tâches ' + P.withDe(S.cfg, doc.subject) + '.');
     return;
   }
   if (f.id === 'bilanForm') {
@@ -2212,6 +2369,7 @@ function subscribe() {
   db.collection('lessons').onSnapshot(q => { S.lessons = q.docs.map(d => Object.assign({ id: d.id }, d.data())); if (!q.metadata.fromCache) done('lessons'); render(); }, fail('lessons'));
   db.collection('errors').onSnapshot(q => { S.errors = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => {});
   db.collection('chapters').onSnapshot(q => { S.chapters = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); renommagesAuto(); }, () => {});
+  db.collection('liens').onSnapshot(q => { S.liens = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => {});
   db.collection('inbox').onSnapshot(q => { S.inbox = q.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); renommagesAuto(); }, () => {});
   watchPlan(done, fail);
   db.collection('log').orderBy('at', 'desc').limit(5).onSnapshot(q => { S.logs = q.docs.map(d => d.data()).filter(x => x && x.label); render(); }, () => {});

@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.8.0';
+  var VERSION = '1.9.0';
 
   var DEFAULT_CFG = {
     focusMax: 6,
@@ -53,7 +53,19 @@
     fill: 0.8,
     // Cahier d'erreurs : exercice à refaire sans aide à J+2, puis 7 et 21 jours après chaque réussite.
     err: { intervals: [2, 7, 21], minutes: 20, capMin: 60 },
-    minimal: { srCapMin: 30, j0Min: 15 }
+    minimal: { srCapMin: 30, j0Min: 15 },
+    // Petits créneaux de langues certains soirs (jours 1 = lundi … 7 = dimanche) ; l'activité tourne d'une fois sur l'autre.
+    langues: {
+      anglais: { minutes: 15, jours: [1, 3, 5], activites: [
+        'Vocabulaire : une série de cartes de The Big Picture (le chapitre du moment), à voix haute',
+        'Presse : un article court en anglais (BBC News, The Guardian), 5 mots nouveaux notés, puis un résumé oral d’une minute',
+        'Grammaire : une règle à revoir (temps, modaux, faux amis) et 5 phrases de thème'] },
+      francais: { minutes: 20, jours: [2, 4, 7], activites: [
+        'Lecture : avance dans une œuvre du programme (L’Œuvre de Zola, Un lieu à soi de Woolf, Ion ou La République X de Platon), 20 pages',
+        'Citations : 5 citations à apprendre, avec leur sens et l’œuvre',
+        'Dissertation : un sujet sur les arcanes de la création, problématique et plan en 20 minutes',
+        'Fiche : relis la fiche d’une œuvre et note 3 idées pour le thème'] }
+    }
   };
 
   // ---------------------------------------------------------------- dates et heures
@@ -313,7 +325,7 @@
     var r = { soirs: 0, nb: 0, faites: 0, pasFini: 0, prevu: 0, fait: 0, parS: {}, rv: { ok: 0, fragile: 0, rate: 0 }, eAj: 0, eOk: 0, eKo: 0 };
     (plans || []).forEach(function (p) {
       if (!p || !p.date || p.date < D0 || p.date > D) return;
-      var bl = (p.blocks || []).filter(function (b) { return b.kind !== 'pause' && !b.hors; });
+      var bl = (p.blocks || []).filter(function (b) { return b.kind !== 'pause' && (!b.hors || b.horsRaison === 'arret'); });
       if (bl.some(function (b) { return b.done; })) r.soirs++;
       bl.forEach(function (b) {
         r.nb++; r.prevu += b.minutes || 0;
@@ -362,7 +374,7 @@
       var est = it.estMin || (it.type === 'dm' ? cfg.dm.defaultEstMin : cfg.todo.defaultEstMin), upd;
       if (done) {
         // Le temps réel compte ; l'estimation du devoir suit l'écart entre le temps passé et ce qui a été fait.
-        var pm = b.minutes || 0, sp = opts.reel != null ? opts.reel : pm, acc = opts.accompli != null ? opts.accompli : pm;
+        var pm = b.minutesPrevues != null ? b.minutesPrevues : (b.minutes || 0), sp = opts.reel != null ? opts.reel : pm, acc = opts.accompli != null ? opts.accompli : pm;
         var dEst = Math.abs(sp - acc) >= 5 ? sp - acc : 0;
         if (opts.reel == null && opts.ressenti === 'court') dEst = -Math.round(pm * 0.25);
         if (opts.reel == null && opts.ressenti === 'long') dEst = Math.round(pm * 0.5);
@@ -395,7 +407,7 @@
   }
 
   // ---------------------------------------------------------------- candidats
-  var KIND_ORDER = { j0: 1, colle: 2, ds: 3, interro: 4, dm: 5, err: 6, td: 7, sr: 8, todo: 9 };
+  var KIND_ORDER = { j0: 1, colle: 2, ds: 3, interro: 4, dm: 5, err: 6, td: 7, sr: 8, todo: 9, lang: 10 };
   var CHAIN = { j0: 1, sr: 1, err: 1 };
 
   function buildCandidates(D, info, input, cfg) {
@@ -551,6 +563,21 @@
         detail: (it.date ? 'À faire avant le ' + fmtDay(it.date) + (it.notes ? ' — ' : '') : '') + (it.notes ? dot(trunc(it.notes, 300)) : '') };
     }).filter(Boolean).sort(function (a, b) { return b.priority - a.priority; }).slice(0, cfg.todo.maxPerDay).forEach(function (c) { C.push(c); });
 
+    // 7 bis. Petits créneaux de français et d'anglais, certains soirs (pas un jour de colle, DS ou interro de la matière).
+    ['anglais', 'francais'].forEach(function (s) {
+      var L = cfg.langues && cfg.langues[s];
+      if (!L || !(L.minutes > 0) || !info.windows.length) return;
+      var jours = L.jours || [], pos = jours.indexOf(weekday(D));
+      if (pos < 0) return;
+      if (C.some(function (c) { return c.subject === s && /^(colle|ds|interro)$/.test(c.kind); })) return;
+      var acts = (L.activites || []).filter(function (a) { return String(a || '').trim(); });
+      var k = Math.floor(diffDays('2026-01-05', D) / 7) * Math.max(1, jours.length) + pos;
+      var a = acts.length ? String(acts[((k % acts.length) + acts.length) % acts.length]).trim() : '';
+      var court = a.split(/\s*:\s*/)[0], lab = s === 'anglais' ? 'Anglais' : 'Français';
+      C.push({ kind: 'lang', key: 'lang:' + s, subject: s, title: lab + (a.indexOf(':') > 0 && court.length <= 30 ? ' · ' + court.toLowerCase() : ''), minutes: L.minutes, minMinutes: L.minutes,
+        priority: L.priorite || PRIO_DEFAUT.lang, splittable: false, detail: a ? dot(a) : 'Petit créneau ' + withDe(cfg, s) + '.' });
+    });
+
     // 8. Exercices / TD pour remplir le reste du temps
     var used = {};
     C.forEach(function (c) { if (c.subject) used[c.subject] = 1; });
@@ -671,7 +698,7 @@
   }
 
   // ---------------------------------------------------------------- recalcul
-  var PRIO_DEFAUT = { colle: 100, j0: 95, interro: 92, ds: 90, err: 82, sr: 80, dm: 70, todo: 60, td: 10 };
+  var PRIO_DEFAUT = { colle: 100, j0: 95, interro: 92, ds: 90, err: 82, sr: 80, lang: 75, dm: 70, todo: 60, td: 10 };
   function revenants(anciens, reste, have, items) {
     var ouverts = {}, out = [], vus = {};
     items.forEach(function (i) { if (!i.status || i.status === 'open') ouverts[i.id] = 1; });
@@ -700,7 +727,8 @@
   function parDebut(a, b) { return (hm(a.start) - hm(b.start)) || ((a.rang || 0) - (b.rang || 0)); }
   function taches(p) { return (p.blocks || []).filter(function (b) { return b.kind !== 'pause'; }); }
   function premiereAFaire(p) { var t = taches(p).filter(function (b) { return !b.done && !b.hors; }).sort(parDebut); return t[0] || null; }
-  function enCours(p, t) { var b = premiereAFaire(p); return b && hm(b.start) <= t ? b : null; }
+  // Pendant une pause demandée par Vassil, aucune tâche n'est en cours : tout attend « Je reprends ».
+  function enCours(p, t) { if (p.pause) return null; var b = premiereAFaire(p); return b && hm(b.start) <= t ? b : null; }
 
   // Minutes de travail d'affilée juste avant t (une coupure de 15 min ou une vraie pause remet à zéro).
   // Faut-il une vraie pause avant une tâche de m minutes, après « since » minutes de travail d'affilée ?
@@ -875,8 +903,13 @@
     var t = ctx.now, fin = finSoiree(p), prem = premiereAFaire(p);
     var avance = fait && !!ctx.aujourdhui && !!prem && prem.id === b.id && fin != null && t < fin;
     var res = ctx.results || {}, reel = null, suite = null, accompli = null;
+    // Pendant une pause, la tâche mise en pause s'arrête à l'heure de la pause et la suite attend la fin de la pause.
+    var pz = p.pause ? findId(p.blocks, p.pause.id) : null, depuis = pz ? Math.max(t, hm(pz.end)) : t;
     if (fait) {
-      if (avance && hm(b.start) <= t) { reel = t - hm(b.start); b.end = fmtHM(t); }
+      if (pz && p.pause.bloc === b.id) {
+        if (b.debut0) b.start = b.debut0;
+        b.end = p.pause.de; reel = b.travailAvant || 0; p.pause.bloc = null;
+      } else if (avance && hm(b.start) <= t) { reel = t - hm(b.start) + (b.travailAvant || 0); b.end = fmtHM(t); }
       b.done = true; b.doneAt = ctx.nowIso || null;
       if (ctx.via) b.doneVia = ctx.via;
       if (ctx.par) b.doneBy = ctx.par;
@@ -884,7 +917,7 @@
       delete b.hors;
       if (mode === 'pasfini') {
         b.pasFini = true;
-        var pm = b.minutes || 0, sp = reel != null ? reel : pm, lsn = b.lessons || [], avecSeances = /^(j0|sr|colle|ds|interro)$/.test(b.kind) && lsn.length;
+        var pm = b.minutesPrevues != null ? b.minutesPrevues : (b.minutes || 0), sp = reel != null ? reel : pm, lsn = b.lessons || [], avecSeances = /^(j0|sr|colle|ds|interro)$/.test(b.kind) && lsn.length;
         var errs = b.kind === 'err' ? (b.refs || []) : [], restL = [], restE = [], r = 0;
         if (avecSeances) { restL = lsn.filter(function (l) { return !res[l.id] || res[l.id] === 'skip'; }); if (restL.length) r = clamp(up5(pm * restL.length / lsn.length), 10, Math.max(10, pm)); }
         else if (errs.length) { restE = errs.filter(function (e) { return !res[e] || res[e] === 'skip'; }); if (restE.length) r = clamp(up5(pm * restE.length / errs.length), 10, Math.max(10, pm)); }
@@ -912,13 +945,80 @@
       ['pasFini', 'reel', 'effet', 'suiteId', 'doneVia', 'doneBy', 'ressenti'].forEach(function (k) { delete b[k]; });
     }
     if (avance) {
-      p = reorganiser(p, { depuis: t, cfg: cfg, suite: suite });
-      out.message = messageSuite(p, t, suite && suite.id, suite && suite.kind, mode === 'pasfini');
+      p = reorganiser(p, { depuis: depuis, cfg: cfg, suite: suite });
+      out.message = messageSuite(p, depuis, suite && suite.id, suite && suite.kind, mode === 'pasfini');
+      if (pz) out.message = (mode === 'pasfini' ? 'Pas fini, noté.' : '✓ Coché.') + ' Tu es toujours en pause' + (p.pause && p.pause.jusqua ? ' jusqu’à ' + p.pause.jusqua : '') + '.';
     } else if (suite) {
       var f = fin != null ? fmtHM(fin) : b.end;
       p.blocks.push(merge(suite, { start: f, end: f, hors: true, rang: 9999 }));
       out.message = 'Pas fini : la fin attend dans « Ne rentre plus ce soir ».';
     }
+    out.plan = p;
+    return out;
+  }
+
+  // ---------------------------------------------------------------- pause et arrêt (2.12)
+  // « Pause » : la tâche en cours garde ce qui est fait et reprendra avec le temps qu'il lui reste ; la suite se décale.
+  // ctx : { now (minutes), nowIso, minutes (durée prévue, 0 ou null = sans durée), cfg, par }.
+  function pauser(p0, ctx) {
+    var cfg = withDefaults(ctx.cfg || {}), p = JSON.parse(JSON.stringify(p0)), t = ctx.now, out = { plan: null, message: '' };
+    if (p.pause) { out.deja = true; return out; }
+    if (p.arret) return out;
+    var d = ctx.minutes > 0 ? Math.round(ctx.minutes) : 0, prov = d || 15;
+    var c = premiereAFaire(p);
+    if (c && hm(c.start) < t) {
+      var fait = t - hm(c.start);
+      if (c.minutesPrevues == null) c.minutesPrevues = c.minutes || 0;
+      if (!c.debut0) c.debut0 = c.start;
+      c.travailAvant = (c.travailAvant || 0) + fait;
+      c.minutes = Math.max(5, (c.minutes || 0) - fait);
+    }
+    p.seq = (p.seq || 0) + 1;
+    var id = 'u' + p.seq;
+    p.blocks.push({ id: id, kind: 'pause', manuelle: true, long: true, start: fmtHM(t), end: fmtHM(t + prov), minutes: prov, done: false });
+    p.pause = { id: id, de: fmtHM(t), jusqua: d ? fmtHM(t + d) : null, bloc: c ? c.id : null, at: ctx.nowIso || null, par: ctx.par || null };
+    p = reorganiser(p, { depuis: t + prov, cfg: cfg });
+    var cc = c ? findId(p.blocks, c.id) : null;
+    out.message = 'Pause' + (d ? ' jusqu’à ' + fmtHM(t + d) : '') + '.' + (cc ? ' Au retour : ' + cc.title + (cc.travailAvant ? ', il en reste ' + fmtDur(cc.minutes) : '') + '.' : '');
+    out.plan = p;
+    return out;
+  }
+  // « Je reprends » : la pause s'arrête maintenant, la suite repart de maintenant dans le même ordre.
+  function reprendre(p0, ctx) {
+    var cfg = withDefaults(ctx.cfg || {}), p = JSON.parse(JSON.stringify(p0)), t = ctx.now, out = { plan: null, message: '' };
+    if (!p.pause) { out.deja = true; return out; }
+    var de = hm(p.pause.de), f = Math.max(t, de), pz = findId(p.blocks, p.pause.id);
+    if (pz) { pz.end = fmtHM(f); pz.minutes = f - de; pz.fini = true; }
+    p.blocks = p.blocks.filter(function (b) { return !(b.kind === 'pause' && b.manuelle && b.fini && !b.minutes); });
+    delete p.pause;
+    p = reorganiser(p, { depuis: t, cfg: cfg });
+    var c = premiereAFaire(p);
+    out.message = c ? 'C’est reparti : ' + c.title + ', jusqu’à ' + c.end + '.' : 'Plus rien de prévu ce soir.';
+    out.plan = p;
+    return out;
+  }
+  // « J'arrête pour ce soir » : ce qui n'est pas coché sort de la soirée (les devoirs, révisions et erreurs reviennent
+  // les jours suivants) ; plus de notification ni de créneau dans l'agenda. « Je commence » refait la soirée.
+  function arreter(p0, ctx) {
+    var p = JSON.parse(JSON.stringify(p0)), t = ctx.now, out = { plan: null, message: '' };
+    if (p.arret) { out.deja = true; return out; }
+    if (p.pause) {
+      var de = hm(p.pause.de), pz = findId(p.blocks, p.pause.id);
+      if (pz) { pz.end = fmtHM(Math.max(t, de)); pz.minutes = Math.max(0, t - de); pz.fini = true; }
+      delete p.pause;
+    }
+    p.blocks = (p.blocks || []).filter(function (b) { return b.kind !== 'pause' || b.fini || hm(b.end) <= t; });
+    var n = 0;
+    p.blocks.forEach(function (b) {
+      if (b.kind === 'pause' || b.done || b.hors) return;
+      b.hors = true; b.horsRaison = 'arret'; n++;
+      delete b.limite; delete b.limitePour;
+    });
+    p.arret = fmtHM(t);
+    p.arretAt = ctx.nowIso || null;
+    if (ctx.par) p.arretPar = ctx.par;
+    p.minutes = p.blocks.filter(function (b) { return b.kind !== 'pause' && !b.hors; }).reduce(function (a, b) { return a + (b.minutes || 0); }, 0);
+    out.message = 'Soirée terminée à ' + p.arret + '.' + (n ? ' Ce qui reste revient les jours suivants.' : '');
     out.plan = p;
     return out;
   }
@@ -1051,7 +1151,7 @@
     reviewLesson: reviewLesson, classesOn: classesOn, newLesson: newLesson, newReserve: newReserve, stageLabel: stageLabel, lessonLabel: lessonLabel, bilanSemaine: bilanSemaine, bilanPhrase: bilanPhrase,
     normalizeEvent: normalizeEvent, isVannaEvent: isVannaEvent, isColle: isColle, colleTeacher: colleTeacher, subjectOf: subjectOf,
     summaryText: summaryText, shortTitle: shortTitle, calendarEvents: calendarEvents, programmeFor: programmeFor,
-    terminer: terminer, reorganiser: reorganiser, apercu: apercu, enCours: enCours, premiereAFaire: premiereAFaire, travailContinu: travailContinu,
+    terminer: terminer, pauser: pauser, reprendre: reprendre, arreter: arreter, reorganiser: reorganiser, apercu: apercu, enCours: enCours, premiereAFaire: premiereAFaire, travailContinu: travailContinu,
     finSoiree: finSoiree, heureLimite: heureLimite, OBLIGATOIRE: OBLIGATOIRE,
     vannaMark: vannaMark, doneEffects: doneEffects, reminderArgs: reminderArgs, calendarColor: calendarColor, schoolColor: schoolColor,
     isSchoolEvent: isSchoolEvent, newError: newError, reviewError: reviewError, errorLabel: errorLabel, ERR_TYPES: ERR_TYPES,
