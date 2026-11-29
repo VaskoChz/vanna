@@ -501,10 +501,12 @@ function drawToday() {
     (horsPlace.length ? '<li class="hors-titre">Ne rentre plus ce soir</li>' + horsPlace.map(b => blockHTML(b, false, null)).join('') : '') +
     (horsArret.length ? '<li class="hors-titre">Reporté : soirée arrêtée à ' + esc(plan.arret) + '</li>' + horsArret.map(b => blockHTML(b, false, null)).join('') : '');
   // « Je commence » (la suite repart de maintenant), et à côté « Pause / J'arrête » ; le reste dans « Plus ».
-  const resteAFaire = work.some(b => !b.done);
+  // Rien de prévu (pas d'horaires ce jour-là, agenda pris) : « Je commence » quand même, la journée s'ouvre à cette heure-là.
+  const resteAFaire = work.some(b => !b.done), rienDePrevu = !work.length;
   acts.innerHTML = (!isToday || arret ? '' : enPause
       ? '<button class="btn primary" data-act="reprendre">Je reprends</button><button class="btn" data-act="arretOuvrir">J’arrête</button>'
-      : resteAFaire ? '<button class="btn primary" data-act="replan">' + (faites.length ? 'Je reprends' : 'Je commence') + '</button><button class="btn" data-act="pauseOuvrir">Pause / J’arrête</button>' : '') +
+      : resteAFaire ? '<button class="btn primary" data-act="replan">' + (faites.length ? 'Je reprends' : 'Je commence') + '</button><button class="btn" data-act="pauseOuvrir">Pause / J’arrête</button>'
+      : rienDePrevu ? '<button class="btn primary" data-act="replan">Je commence</button>' : '') +
     '<button class="btn" data-act="menuSoir">Plus…</button>';
   drawVuCard();
   drawTomorrow();
@@ -665,6 +667,8 @@ function ecran(on) {
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.focus && S.ecran) ecran(true); });
+// Retour des réglages du téléphone : l'état de la séance en direct se met à jour.
+document.addEventListener('visibilitychange', () => { const el = document.getElementById('enDirect'); if (document.visibilityState === 'visible' && APP && el) el.innerHTML = enDirectHTML(); });
 
 function drawTomorrow() {
   const T = P.addDays(S.D, 1), el = $('#tomorrow');
@@ -819,14 +823,14 @@ function drawSet() {
     numF('calRem', 'Rappel avant chaque créneau (min, 0 = au début)', c.calendar.reminderMin || 0);
   if (APP) {
     let pr = {}; try { pr = JSON.parse(window.VannaNatif.prefs() || '{}'); } catch (e) { pr = {}; }
-    const ck = (k, lab, v) => '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-pref="' + k + '"' + (v ? ' checked' : '') + '> ' + esc(lab) + '</label>';
+    const ck = (k, lab, v) => '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="flex-shrink:0" data-pref="' + k + '"' + (v ? ' checked' : '') + '> ' + esc(lab) + '</label>';
     h = h.replace(/<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="calRemOn"[\s\S]*?(?=<h2>|$)/, '');
     h += '<label class="field" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-k="recolor"' + (c.calendar.recolor !== false ? ' checked' : '') + '> Colorer le colloscope : le lycée en gris, les colles à part</label>';
     if (!WEB) {
     h += '<h2>Notifications</h2>' + ck('debutSoiree', 'Début de soirée', pr.debutSoiree) + ck('debut', 'Début de chaque créneau', pr.debut) + ck('fin', 'Fin de créneau : « Fini ? »', pr.fin) +
       ck('bilan', 'Bilan de fin de soirée', pr.bilan) + ck('veille', 'Colles du lendemain', pr.veille) + ck('fait', 'Bouton « Fait ✓ » dans les notifications', pr.fait) +
       ck('vuCours', '« Qu’as-tu vu en cours ? » les jours de cours', pr.vuCours !== false) + ck('semaine', 'Bilan de la semaine, le dimanche', pr.semaine !== false) +
-      ck('seance', 'Séance en direct après « Je commence » (barre d’état, Now Bar)', pr.seance !== false) + enDirectHTML();
+      ck('seance', 'Séance en direct après « Je commence » (barre d’état, Now Bar)', pr.seance !== false) + '<div id="enDirect">' + enDirectHTML() + '</div>';
     const sites = c.veille || [];
     h += '<h2>Sites suivis</h2><p class="fine" style="margin-top:0">Vanna les ouvre depuis ton téléphone quand tu ouvres l’appli (au plus toutes les 3 h) et te signale ce qui a changé, avec les nouveaux PDF de programmes. Tes mails, ton cahier de prépa et ton reMarkable passent par la tâche du matin et de 17h.</p>' +
       (sites.length ? '<ul class="list">' + sites.map((x, k) => '<li class="row" style="cursor:default"><div class="d"><b style="font-size:14px">' + esc(subj(x.matiere || 'autre').label) + '</b></div><div><div class="ti">' + esc(x.nom) + '</div><div class="su">' + esc(x.mode === 'rss' ? 'flux RSS personnel' : P.trunc(x.url, 48)) + (x.mode === 'rendu' ? ' · page animée' : '') + (x.connexion ? (window.VannaNatif.connecte && window.VannaNatif.connecte(x.connexion) ? ' · connecté' : ' · pas connecté') : '') + '</div>' + (x.connexion ? '<button class="btn small" type="button" data-act="siteCnx" data-k="' + k + '" style="margin-top:6px">Se connecter</button>' : '') + '</div><button class="btn small ghost" type="button" data-act="siteDel" data-k="' + k + '">Retirer</button></li>').join('') + '</ul>' : '<p class="empty">Aucun site suivi.</p>') +
@@ -906,10 +910,19 @@ function syncAction(act) {
 // Notification en direct (Android 16, Now Bar de One UI 8) : le téléphone doit l'autoriser pour Vanna.
 function enDirectHTML() {
   let d = {}; try { d = JSON.parse((window.VannaNatif.enDirect && window.VannaNatif.enDirect()) || '{}'); } catch (e) { d = {}; }
-  if (!d.android16) return '<p class="fine" style="margin:0 0 10px">Ton téléphone n’a pas encore Android 16 : la séance s’affiche comme une notification ordinaire.</p>';
-  return d.permis === false
-    ? '<p class="fine" style="margin:0 0 6px">Ton téléphone n’autorise pas encore les notifications en direct de Vanna (Now Bar).</p><div class="actions" style="margin:0 0 10px"><button class="btn small" type="button" data-act="enDirect">Les autoriser</button></div>'
-    : '<p class="fine" style="margin:0 0 10px">Notifications en direct autorisées : la séance apparaît dans la barre d’état et la Now Bar.</p>';
+  const p = (t, fin) => '<p class="fine" style="margin:0 0 ' + (fin ? 10 : 6) + 'px">' + t + '</p>';
+  const bouton = (act, lab) => '<div class="actions" style="margin:0 0 10px"><button class="btn small" type="button" data-act="' + act + '">' + lab + '</button></div>';
+  if (!d.android16) return p('Ton téléphone n’a pas encore Android 16 : la séance s’affiche comme une notification ordinaire.', true);
+  if (d.permis === false) return p('Ton téléphone n’autorise pas encore les notifications en direct de Vanna.') + bouton('enDirect', 'Les autoriser');
+  // Diagnostic : la séance à l'écran a-t-elle été mise en avant par Android ?
+  const etat = !d.affichee ? 'Notifications en direct autorisées. Pendant une séance, ce réglage dit si Android l’a bien mise en direct.'
+    : d.promue ? 'Séance en cours : Android l’a bien mise en direct.'
+    : 'Séance en cours, mais Android ne l’a pas mise en direct' + (d.conforme === false ? ' : elle ne remplit pas ses conditions.' : '.');
+  if (!d.samsung) return p(etat, true);
+  // Samsung : la Now Bar ne prend que les applis approuvées, sauf avec cette option de développement.
+  return p(etat) + p('Sur un Samsung, la Now Bar n’affiche que les applis approuvées par Samsung. Pour Vanna, active Options de développement → « Live notifications for all apps »' +
+      (d.dev ? '.' : ' ; pour faire apparaître ce menu, touche 7 fois « Numéro de version » dans Informations sur le logiciel.')) +
+    bouton('optionsDev', d.dev ? 'Ouvrir les options de développement' : 'Ouvrir « À propos du téléphone »');
 }
 function numF(k, lab, v) { return '<label class="field"><span>' + esc(lab) + '</span><input type="number" min="0" max="600" step="5" data-k="' + k + '" value="' + esc(v) + '"></label>'; }
 function readSet() {
@@ -1861,10 +1874,18 @@ async function replan(minimal, opts) {
   // Une tâche n'est finie que si toutes ses parties sont cochées.
   const doneKeys = keep.map(base).filter((k, i, a) => a.indexOf(k) === i && !(reste[k] > 0));
   const pn = P.parisNow();
+  // « Je commence » : le plan part de cette heure-là, même si l'agenda disait Vassil occupé (gardé pour les recalculs du jour).
+  const lance = opts && opts.lance ? nowISO() : (old && old.date === pn.date && old.lance) || null;
   const input = { date: S.D, now: pn.iso, arrondi: 'proche', cfg: S.cfgDoc || {}, items: S.items, lessons: S.lessons.filter(l => l.lastDone !== S.D), errors: S.errors.filter(e => e.lastDone !== S.D), events: S.events, doneKeys: doneKeys, minimal: minimal,
-    dejaTravaille: old && old.date === pn.date ? P.travailContinu(old.blocks, P.hm(pn.time)) : 0 };
+    dejaTravaille: old && old.date === pn.date ? P.travailContinu(old.blocks, P.hm(pn.time)) : 0, lance: lance ? P.parisNow(new Date(lance)).iso : null };
   if (old && memeMode) { input.reste = reste; input.anciens = work; input.fill = 1; }
-  const fresh = P.plan(input);
+  let fresh = P.plan(input);
+  // Il commence alors que le plan comptait sur moins de temps (agenda pris, début plus tard) : un vrai plan pour le temps qu'il a.
+  const libre = f => (f || []).reduce((a, w) => a + Math.max(0, P.hm(w[1]) - Math.max(P.hm(w[0]), P.hm(pn.time))), 0);
+  if (opts && opts.lance && input.reste && old && old.date === pn.date && libre(fresh.free) > libre(old.free || old.windows) + 30) {
+    delete input.reste; delete input.anciens; delete input.fill;
+    fresh = P.plan(input);
+  }
   let n = 0;
   const blocks = keep.slice().sort((a, b) => P.hm(a.start) - P.hm(b.start)).map(b => Object.assign({}, b, { id: 'k' + (++n) })).concat(fresh.blocks.filter(b => !(b.kind !== 'pause' && doneKeys.indexOf(base(b)) >= 0)).map(b => Object.assign({}, b, { id: (b.kind === 'pause' ? 'q' : 'r') + (++n) })));
   const plan = Object.assign({}, fresh, { blocks, minutes: blocks.filter(b => b.kind !== 'pause').reduce((a, b) => a + b.minutes, 0), source: 'app', cal: (S.plan && S.plan.cal) || {} });
@@ -2001,6 +2022,7 @@ document.addEventListener('click', async ev => {
       case 'valFin': { const sel = S.doneSel; closeSheet(); if (sel) { S.doneSel = null; await terminerBloc(sel.id, el.dataset.v, { results: sel.results, silencieux: sel.arret }); if (sel.arret) await arreterSoiree(S.dernierSnap); } break; }
       case 'pauseOuvrir': pauseSheet(false); break;
       case 'enDirect': if (window.VannaNatif.ouvrirEnDirect) window.VannaNatif.ouvrirEnDirect(); break;
+      case 'optionsDev': if (window.VannaNatif.ouvrirOptionsDev) window.VannaNatif.ouvrirOptionsDev(); break;
       case 'lienOuvrir': { const x = (S.liens || []).find(y => y.id === el.dataset.l); if (x && window.VannaNatif && window.VannaNatif.ouvrirLien) window.VannaNatif.ouvrirLien(x.url); else if (x) window.open(x.url, '_blank', 'noopener'); break; }
       case 'lienEdit': { ev.stopPropagation && ev.stopPropagation(); lienSheet((S.liens || []).find(y => y.id === el.dataset.l) || null); break; }
       case 'lienDel': { const id = $('#lienForm').dataset.id; confirmSheet('Retirer ce lien ?', 'Le cahier lui-même ne change pas : Vanna oublie seulement le lien.', 'Retirer', async () => { closeSheet(); await write('liens/' + id, 'del'); toast('Lien retiré.'); }); break; }

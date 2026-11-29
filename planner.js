@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.9.0';
+  var VERSION = '1.9.1';
 
   var DEFAULT_CFG = {
     focusMax: 6,
@@ -232,13 +232,31 @@
     return free.filter(function (f) { return f[1] - f[0] >= 15; }).sort(function (a, b) { return a[0] - b[0]; });
   }
   function freeTime(date, input, cfg) {
-    var info = dayInfo(date, cfg);
-    var free = subtract(info.windows, busyFor(date, input.events, input.items, cfg));
+    var info = dayInfo(date, cfg), wins = info.windows, busy = busyFor(date, input.events, input.items, cfg);
+    // « Je commence » (input.lance, heure de Paris) : Vassil travaille dès ce moment-là. Ce que l'agenda lui donnait
+    // à faire à cet instant (un événement de l'agenda Famille…) ne le retient pas, et hors de ses horaires,
+    // la journée s'ouvre à cette heure-là.
+    if (input.lance && input.lance.slice(0, 10) === date) {
+      var l = hm(input.lance.slice(11, 16));
+      busy = busy.filter(function (b) { return !(b[0] <= l && l < b[1]); });
+      wins = ouvrirA(wins, l, cfg);
+    }
+    var free = subtract(wins, busy);
     if (input.now && input.now.slice(0, 10) === date) {
       var nm = hm(input.now.slice(11, 16)), t = input.arrondi === 'proche' ? Math.round(nm / 5) * 5 : up5(nm);
       free = free.map(function (f) { return [Math.max(f[0], t), f[1]]; }).filter(function (f) { return f[1] - f[0] >= 15; });
     }
     return { info: info, free: free };
+  }
+  // Horaires du jour ouverts à l'heure t : rien ne change si t est dans un créneau ; sinon le créneau suivant
+  // commence à t, et après le dernier, on peut travailler jusqu'à l'heure de fin la plus tardive de la semaine.
+  function ouvrirA(wins, t, cfg) {
+    var t5 = Math.floor(t / 5) * 5, i;
+    for (i = 0; i < wins.length; i++) if (wins[i][0] <= t && t < wins[i][1]) return wins;
+    for (i = 0; i < wins.length; i++) if (wins[i][0] > t) return wins.map(function (w, j) { return j === i ? [t5, w[1]] : w; });
+    var fin = 0, d, k;
+    for (d = 1; d <= 7; d++) (cfg.windows[d] || []).forEach(function (w) { k = hm(w[1]); if (k > fin) fin = k; });
+    return fin - t5 >= 15 ? wins.concat([[t5, fin]]) : wins;
   }
   function classesOn(wd, cfg) {
     var list = (cfg.timetable && (cfg.timetable[wd] || cfg.timetable[String(wd)])) || [];
