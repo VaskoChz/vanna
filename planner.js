@@ -218,7 +218,8 @@
     });
     return out;
   }
-  function subtract(wins, busy) {
+  // Les morceaux de wins qui restent hors de busy (même courts) ; subtract ne garde que ceux de 15 min ou plus.
+  function retirer(wins, busy) {
     var free = wins.map(function (w) { return [w[0], w[1]]; });
     busy.forEach(function (b) {
       var next = [];
@@ -229,7 +230,10 @@
       });
       free = next;
     });
-    return free.filter(function (f) { return f[1] - f[0] >= 15; }).sort(function (a, b) { return a[0] - b[0]; });
+    return free;
+  }
+  function subtract(wins, busy) {
+    return retirer(wins, busy).filter(function (f) { return f[1] - f[0] >= 15; }).sort(function (a, b) { return a[0] - b[0]; });
   }
   function freeTime(date, input, cfg) {
     var info = dayInfo(date, cfg), wins = info.windows, busy = busyFor(date, input.events, input.items, cfg);
@@ -261,7 +265,7 @@
       for (var d = 1; d <= 7; d++) (cfg.windows[d] || []).forEach(function (w) { var k = hm(w[1]); if (k > fin) fin = k; });
       if (fin - t5 < 15) return wins;
     }
-    var trou = subtract([[t5, fin]], (cours || []).filter(function (c) { return !(c[0] <= t && t < c[1]); }));
+    var trou = retirer([[t5, fin]], (cours || []).filter(function (c) { return !(c[0] <= t && t < c[1]); }));
     return fusionner(wins.concat(trou));
   }
   function fusionner(iv) {
