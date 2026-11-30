@@ -523,14 +523,16 @@ function blockHTML(b, hi, etat) {
   const prevu = b.minutesPrevues != null ? b.minutesPrevues : b.minutes;
   const duree = b.done && b.reel != null && Math.abs(b.reel - prevu) >= 5 ? b.reel + ' min (prévu ' + prevu + ')' : !b.done && b.travailAvant ? 'encore ' + b.minutes + ' min (' + b.travailAvant + ' déjà faites)' : prevu + ' min';
   const par = b.done && b.doneBy && b.doneBy !== S.moi ? ' · coché par ' + esc(prenom(b.doneBy)) + (b.doneAt ? ' à ' + esc(heureDe(b.doneAt)) : '') : '';
-  const meta = '<div class="meta">' + (s ? sw(b.subject) + esc(s.label) + ' · ' : '') + duree + (b.pasFini ? ' · <span class="pf">pas fini</span>' : '') + par +
+  // Tâche à finir avant une heure (colle, DS, interro du jour, heure notée) : l'heure se voit tout de suite.
+  const avant = b.avant && !b.done ? ' · <span class="dep doux">avant ' + esc(P.hm(b.avant) % 60 ? b.avant.replace(':', 'h') : b.avant.slice(0, 2).replace(/^0/, '') + 'h') + '</span>' : '';
+  const meta = '<div class="meta">' + (s ? sw(b.subject) + esc(s.label) + ' · ' : '') + duree + avant + (b.pasFini ? ' · <span class="pf">pas fini</span>' : '') + par +
     (etat && etat.depasse ? ' · <span class="dep">+' + etat.depasse + ' min</span>' : etat && etat.enCours && !b.done ? ' · <span class="dep doux">en cours</span>' : '') + '</div>';
   let extra = '';
   if (etat && etat.enCours && etat.limite && etat.depasse) {
     const pour = (etat.limitePour || []).join(', ');
     extra += P.hm(etat.limite) > nowMin()
-      ? '<p class="lim">Tu peux continuer jusqu’à ' + esc(etat.limite) + '. Ensuite, passe à la suite pour garder : ' + esc(pour) + '.</p>'
-      : '<p class="lim urgent">Passe à la suite maintenant : sinon tu n’auras plus le temps pour ' + esc(pour) + '.</p>';
+      ? '<p class="lim">Tu peux continuer jusqu’à ' + esc(etat.limite) + '.' + (pour ? ' Ensuite, passe à la suite pour garder : ' + esc(pour) + '.' : '') + '</p>'
+      : '<p class="lim urgent">' + (pour ? 'Passe à la suite maintenant : sinon tu n’auras plus le temps pour ' + esc(pour) + '.' : 'C’est l’heure limite de cette tâche.') + '</p>';
   }
   if (etat && etat.enCours && !b.done) extra += '<div class="actions" style="margin-top:10px"><button class="btn small" data-act="focus">Plein écran</button><button class="btn small" data-act="pasFini">Pas fini, je passe à la suite</button></div>';
   if (open && (b.kind === 'j0' || b.kind === 'sr' || b.kind === 'colle' || b.kind === 'ds' || b.kind === 'interro') && nL) {
@@ -645,7 +647,7 @@ function drawFocus() {
     const s = cur.subject && cur.subject !== 'autre' ? subj(cur.subject) : null, depuis = nm - P.hm(cur.start), reste = P.hm(cur.end) - nm;
     h += '<div class="fz"><p class="k">' + (s ? sw(cur.subject) + esc(s.label) + ' · ' : '') + 'depuis ' + esc(cur.start) + '</p><h2>' + esc(cur.title) + '</h2>' +
       '<p class="tps"><b>' + esc(P.fmtDur(Math.max(0, depuis))) + '</b>' + (reste >= 0 ? '<span>encore ' + esc(P.fmtDur(reste)) + ', jusqu’à ' + esc(cur.end) + '</span>' : '<span class="dep">+' + (-reste) + ' min</span>') + '</p>' +
-      (ap && ap.limite ? (P.hm(ap.limite) > nm ? '<p class="lim">Tu peux continuer jusqu’à ' + esc(ap.limite) + '.</p>' : '<p class="lim urgent">Passe à la suite maintenant : sinon tu n’auras plus le temps pour ' + esc((ap.limitePour || []).join(', ')) + '.</p>') : '') +
+      (ap && ap.limite ? (P.hm(ap.limite) > nm ? '<p class="lim">Tu peux continuer jusqu’à ' + esc(ap.limite) + '.</p>' : '<p class="lim urgent">' + ((ap.limitePour || []).length ? 'Passe à la suite maintenant : sinon tu n’auras plus le temps pour ' + esc(ap.limitePour.join(', ')) + '.' : 'C’est l’heure limite de cette tâche.') + '</p>') : '') +
       (cur.detail ? '<p class="detail">' + esc(cur.detail) + '</p>' : '') +
       ((cur.lessons || []).length ? '<ul class="fl">' + cur.lessons.map(l => '<li>' + sw(l.subject) + esc(l.label) + '</li>').join('') + '</ul>' : '') +
       ((cur.errors || []).length ? '<ul class="fl">' + cur.errors.map(e => '<li>' + sw(e.subject) + esc(e.label) + (e.fix ? '<br><span class="fine">' + esc(e.fix) + '</span>' : '') + '</li>').join('') + '</ul>' : '') +
@@ -703,7 +705,9 @@ function drawEch() {
   const chip = (lab, d, sub) => '<div class="chip">' + esc(lab) + '<b>' + (P.diffDays(S.D, d) === 0 ? 'aujourd’hui' : 'J-' + P.diffDays(S.D, d)) + '</b><span class="fine" style="margin:0">' + esc(sub) + '</span></div>';
   const ds = nxt('ds'), dm = nxt('dm'), co = colles[0];
   $('#concours').innerHTML = '<div class="chips">' + (ds ? chip('Prochain DS', ds.date, ds.title) : '') + (dm ? chip('Prochain rendu', dm.date, dm.title) : '') +
-    (co ? chip('Prochaine colle', co.start.slice(0, 10), co.title.split(/\s[–—-]\s/)[0]) : '') + cc.slice(0, 2).map(c => chip(c.title, c.date, dLabel(c.date))).join('') + '</div>';
+    (co ? chip('Prochaine colle', co.start.slice(0, 10), co.title.split(/\s[–—-]\s/)[0]) : '') +
+    // une période en cours (inscriptions…) compte jusqu'à sa clôture, pas « J--3 »
+    cc.slice(0, 2).map(c => c.date < S.D && c.until ? chip(c.title, c.until, 'en cours, jusqu’au ' + dLabel(c.until)) : chip(c.title, c.date, dLabel(c.date))).join('') + '</div>';
   const w0 = P.weekStart(S.D), last = open.reduce((m, i) => i.date && i.date > m && i.type !== 'concours' ? i.date : m, P.addDays(w0, 41));
   const nTout = Math.min(18, Math.max(6, Math.ceil((P.diffDays(w0, last) + 1) / 7))), nW = S.echPlus ? nTout : 5;
   const dms = open.filter(i => i.type === 'dm' && i.date);
@@ -739,7 +743,8 @@ function drawEch() {
   const all = [];
   open.filter(i => i.type !== 'concours').forEach(i => all.push({ date: i.date || '9999', time: i.time || '', item: i }));
   all.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
-  const bientot = all.filter(r => r.date >= S.D && r.item.type !== 'prog');
+  // En haut, ce qui est en retard (tâche, démarche, DM pas coché) : à cocher s'il est fait.
+  const bientot = all.filter(r => r.item.type !== 'prog' && (r.date >= S.D || (r.date >= P.addDays(S.D, -21) && /^(todo|admin|dm)$/.test(r.item.type))));
   colles.filter(e => e.start.slice(0, 10) <= P.addDays(S.D, 21)).forEach(e => bientot.push({ date: e.start.slice(0, 10), time: e.start.slice(11, 16), colle: e }));
   bientot.sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
   let html = '<h2 class="h2b">Bientôt</h2>' + (bientot.length ? '<ul class="list">' + bientot.slice(0, 10).map(r => rowHTML(r)).join('') + '</ul>' : '<p class="empty">Rien dans les semaines qui viennent.</p>') +

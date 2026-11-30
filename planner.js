@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.9.1';
+  var VERSION = '1.10.0';
 
   var DEFAULT_CFG = {
     focusMax: 6,
@@ -239,7 +239,8 @@
     if (input.lance && input.lance.slice(0, 10) === date) {
       var l = hm(input.lance.slice(11, 16));
       busy = busy.filter(function (b) { return !(b[0] <= l && l < b[1]); });
-      wins = ouvrirA(wins, l, cfg);
+      var cours = info.cours ? classesOn(info.wd, cfg).filter(function (c) { return c.end; }).map(function (c) { return [hm(c.start), hm(c.end)]; }) : [];
+      wins = ouvrirA(wins, l, cfg, cours);
     }
     var free = subtract(wins, busy);
     if (input.now && input.now.slice(0, 10) === date) {
@@ -250,13 +251,26 @@
   }
   // Horaires du jour ouverts à l'heure t : rien ne change si t est dans un créneau ; sinon le créneau suivant
   // commence à t, et après le dernier, on peut travailler jusqu'à l'heure de fin la plus tardive de la semaine.
-  function ouvrirA(wins, t, cfg) {
-    var t5 = Math.floor(t / 5) * 5, i;
+  // Les cours de l'emploi du temps qui tombent dans ce trou restent pris (sauf celui en cours à l'heure t).
+  function ouvrirA(wins, t, cfg, cours) {
+    var t5 = Math.floor(t / 5) * 5, i, fin = null;
     for (i = 0; i < wins.length; i++) if (wins[i][0] <= t && t < wins[i][1]) return wins;
-    for (i = 0; i < wins.length; i++) if (wins[i][0] > t) return wins.map(function (w, j) { return j === i ? [t5, w[1]] : w; });
-    var fin = 0, d, k;
-    for (d = 1; d <= 7; d++) (cfg.windows[d] || []).forEach(function (w) { k = hm(w[1]); if (k > fin) fin = k; });
-    return fin - t5 >= 15 ? wins.concat([[t5, fin]]) : wins;
+    for (i = 0; i < wins.length; i++) if (wins[i][0] > t) { fin = wins[i][0]; break; }
+    if (fin == null) {
+      fin = 0;
+      for (var d = 1; d <= 7; d++) (cfg.windows[d] || []).forEach(function (w) { var k = hm(w[1]); if (k > fin) fin = k; });
+      if (fin - t5 < 15) return wins;
+    }
+    var trou = subtract([[t5, fin]], (cours || []).filter(function (c) { return !(c[0] <= t && t < c[1]); }));
+    return fusionner(wins.concat(trou));
+  }
+  function fusionner(iv) {
+    var out = [];
+    iv.slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (w) {
+      var der = out[out.length - 1];
+      if (der && w[0] <= der[1]) der[1] = Math.max(der[1], w[1]); else out.push([w[0], w[1]]);
+    });
+    return out;
   }
   function classesOn(wd, cfg) {
     var list = (cfg.timetable && (cfg.timetable[wd] || cfg.timetable[String(wd)])) || [];
@@ -428,6 +442,19 @@
   var KIND_ORDER = { j0: 1, colle: 2, ds: 3, interro: 4, dm: 5, err: 6, td: 7, sr: 8, todo: 9, lang: 10 };
   var CHAIN = { j0: 1, sr: 1, err: 1 };
 
+  // Colles, DS et interros du jour, par matière : la première heure de la journée et ce que c'est.
+  function epreuvesDuJour(D, events, items) {
+    var out = {};
+    function noter(s, h, quoi) { if (out[s] == null || h < out[s].h) out[s] = { h: h, quoi: quoi }; }
+    (events || []).forEach(function (e) {
+      if (!isColle(e) || e.allDay || !e.start || isVannaEvent(e) || e.start.slice(0, 10) !== D) return;
+      noter(subjectOf(e.title), hm(e.start.slice(11, 16)), 'la colle');
+    });
+    (items || []).forEach(function (i) {
+      if ((i.type === 'ds' || i.type === 'interro') && i.date === D && i.time) noter(i.subject || 'autre', hm(i.time), i.type === 'ds' ? 'le DS' : 'l’interro');
+    });
+    return out;
+  }
   function buildCandidates(D, info, input, cfg) {
     var C = [], notes = [];
     var items = (input.items || []).filter(function (i) { return !i.status || i.status === 'open'; });
@@ -435,15 +462,20 @@
     var lessons = pool.filter(function (l) { return l.status !== 'reserve'; });
     var classDay = !!info.cours;
     var taken = {};  // séances déjà prises par une colle ou un DS : pas deux fois dans la soirée
+    var epreuves = epreuvesDuJour(D, input.events, items);
 
-    // 1. Cours du jour (J0)
+    // 1. Cours du jour (J0) — jamais avant la fin du cours (« Je commence » à midi…)
+    var finCoursDe = function (k) {
+      var f = classDay ? classesOn(info.wd, cfg).filter(function (c) { return !k || c.s === k; }).map(function (c) { return hm(c.end || c.start); }) : [];
+      return f.length ? fmtHM(Math.max.apply(null, f)) : undefined;
+    };
     var j0 = lessons.filter(function (l) { return (l.stage || 0) === 0 && l.learnedOn === D; });
     if (j0.length) {
       var byS = {}, order = [];
       j0.forEach(function (l) { var k = l.subject || 'autre'; if (!byS[k]) { byS[k] = []; order.push(k); } byS[k].push(l); });
       order.forEach(function (k) {
         var m0 = byS[k].reduce(function (a, l) { return a + stageMin(l, cfg); }, 0);
-        C.push({ kind: 'j0', key: 'j0:' + k, subject: k, title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(up5(m0), 15, 90), minMinutes: 15, priority: 95, splittable: true,
+        C.push({ kind: 'j0', key: 'j0:' + k, subject: k, title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(up5(m0), 15, 90), minMinutes: 15, priority: 95, splittable: true, apres: finCoursDe(k),
           lessons: byS[k].map(function (l) { return lessonRef(l, cfg); }), detail: 'Page blanche de chaque cours, puis comparaison avec le poly. Note ce qui coince.' });
       });
     } else if (classDay) {
@@ -454,10 +486,10 @@
         seenS[c.s].h.push(hText(c.start));
       });
       if (srs.length) srs.forEach(function (k) {
-        C.push({ kind: 'j0', key: 'j0:' + k, subject: k, subjects: [k], title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(seenS[k].m, 15, 45), minMinutes: 15, priority: 95, splittable: true, lessons: [],
+        C.push({ kind: 'j0', key: 'j0:' + k, subject: k, subjects: [k], title: 'Cours du jour — ' + low(cfg, k), minutes: clamp(seenS[k].m, 15, 45), minMinutes: 15, priority: 95, splittable: true, lessons: [], apres: finCoursDe(k),
           detail: 'Cours de ' + low(cfg, k) + ' aujourd’hui (' + seenS[k].h.join(', ') + '). Page blanche, puis note-le dans Vanna (« Vu en cours ») : les révisions se planifient toutes seules (demain, dans 2 jours, dans 4 jours…).' });
       });
-      else C.push({ kind: 'j0', key: 'j0', title: 'Cours du jour — reprise à chaud', minutes: cfg.j0DefaultMin, minMinutes: 30, priority: 95, splittable: true, lessons: [],
+      else C.push({ kind: 'j0', key: 'j0', title: 'Cours du jour — reprise à chaud', minutes: cfg.j0DefaultMin, minMinutes: 30, priority: 95, splittable: true, lessons: [], apres: finCoursDe(null),
         detail: 'Page blanche des cours du jour, puis note-les dans Vanna (« Vu en cours ») : les révisions se planifient toutes seules (demain, dans 2 jours, dans 4 jours…).' });
     }
 
@@ -566,7 +598,7 @@
         refs: es.map(function (e) { return e.id; }), errors: es.map(function (e) { return errorRef(e); }),
         detail: 'Refais sans regarder la correction : ' + es.map(function (e) { return errorRef(e).label; }).join(' ; ') + '. Dis ensuite si c’est réussi.' });
     });
-    if (post.length) notes.push(post.length + (post.length > 1 ? ' révisions reportées' : ' révision reportée') + ' à demain (plafond de ' + cfg.sr.capMin + ' min par jour).');
+    if (post.length) notes.push(post.length + (post.length > 1 ? ' révisions reportées' : ' révision reportée') + ' à un autre jour (plafond de ' + cfg.sr.capMin + ' min par jour).');
 
     // 7. Démarches et petites tâches
     var softDay = !info.cours;
@@ -575,10 +607,15 @@
       var dd = it.date ? diffDays(D, it.date) : null;
       if (!rem) return null;
       if (it.preferWeekend && !softDay && (dd === null || dd > 3)) return null;
-      var pr = dd === null ? 45 : dd <= 0 ? 94 : Math.round(60 + 30 / dd);
+      var pr = dd === null ? 45 : dd < 0 ? (it.type === 'admin' ? 90 : 75) : dd === 0 ? 94 : Math.round(60 + 30 / dd);
       if (dd !== null && dd < 0) notes.push('En retard : « ' + it.title + ' ».');
-      return { kind: 'todo', key: 'todo:' + it.id, subject: it.subject || 'autre', title: it.title || 'Tâche', minutes: Math.max(cfg.todo.minMin, Math.min(rem, cfg.todo.chunkMax)), minMinutes: cfg.todo.minMin, priority: pr, splittable: false, refs: [it.id],
-        detail: (it.date ? 'À faire avant le ' + fmtDay(it.date) + (it.notes ? ' — ' : '') : '') + (it.notes ? dot(trunc(it.notes, 300)) : '') };
+      // Due aujourd'hui : à finir avant son heure, ou avant la colle (le DS, l'interro) de la matière ce jour-là.
+      var ep = dd === 0 ? (it.time ? { h: hm(it.time), quoi: '' } : epreuves[it.subject || 'autre']) : null;
+      var quand = it.date ? (ep ? 'À finir avant ' + (ep.quoi ? ep.quoi + ' de ' : '') + hText(fmtHM(ep.h)) : 'À faire avant le ' + fmtDay(it.date)) : '';
+      var c = { kind: 'todo', key: 'todo:' + it.id, subject: it.subject || 'autre', title: it.title || 'Tâche', minutes: Math.max(cfg.todo.minMin, Math.min(rem, cfg.todo.chunkMax)), minMinutes: cfg.todo.minMin, priority: ep ? Math.max(pr, 99) : pr, splittable: false, refs: [it.id],
+        detail: quand + (quand && it.notes ? ' — ' : '') + (it.notes ? dot(trunc(it.notes, 300)) : '') };
+      if (ep) c.avant = fmtHM(ep.h);
+      return c;
     }).filter(Boolean).sort(function (a, b) { return b.priority - a.priority; }).slice(0, cfg.todo.maxPerDay).forEach(function (c) { C.push(c); });
 
     // 7 bis. Petits créneaux de français et d'anglais, certains soirs (pas un jour de colle, DS ou interro de la matière).
@@ -587,7 +624,7 @@
       if (!L || !(L.minutes > 0) || !info.windows.length) return;
       var jours = L.jours || [], pos = jours.indexOf(weekday(D));
       if (pos < 0) return;
-      if (C.some(function (c) { return c.subject === s && /^(colle|ds|interro)$/.test(c.kind); })) return;
+      if (epreuves[s] || C.some(function (c) { return c.subject === s && /^(colle|ds|interro)$/.test(c.kind); })) return;
       var acts = (L.activites || []).filter(function (a) { return String(a || '').trim(); });
       var k = Math.floor(diffDays('2026-01-05', D) / 7) * Math.max(1, jours.length) + pos;
       var a = acts.length ? String(acts[((k % acts.length) + acts.length) % acts.length]).trim() : '';
@@ -645,17 +682,22 @@
   // Le choix se fait par priorité, la pose dans l'ordre des genres (cours du jour d'abord…). Les longues pauses
   // peuvent faire déborder une tâche importante posée en dernier : on réserve alors ce temps et on recommence,
   // pour que ce soit toujours le moins prioritaire qui saute.
+  function avantDe(c) { return c && c.avant ? hm(c.avant) : Infinity; }
+  function libreAvant(free, a) { return free.reduce(function (s, f) { return s + Math.max(0, Math.min(f[1], a) - f[0]); }, 0); }
   function allocate(free, cands, cfg, fill, deja) {
     var reserve = 0, res, i;
+    var impossibles = cands.filter(function (c) { return c.avant && libreAvant(free, hm(c.avant)) < (c.splittable ? c.minMinutes : c.minutes); });
+    cands = cands.filter(function (c) { return impossibles.indexOf(c) < 0; });
     for (i = 0; i < 6; i++) {
       res = allocateOnce(free, cands, cfg, fill, reserve, deja);
       var placed = res.blocks.filter(function (b) { return b.kind !== 'pause'; });
       if (!placed.length || !res.pending.length) break;
       var minP = Math.min.apply(null, placed.map(function (b) { return b.priority; }));
-      var inv = res.pending.filter(function (c) { return c.priority > minP; });
+      var inv = res.pending.filter(function (c) { return c.priority > minP && !c.avant; });
       if (!inv.length) break;
       reserve += inv.reduce(function (a, c) { return a + c.minutes; }, 0);
     }
+    res.overflow = impossibles.concat(res.overflow);
     return res;
   }
   // Pas de petites pauses entre les tâches (2.10) : seulement une vraie pause après longPause.afterMin de travail d'affilée.
@@ -677,7 +719,7 @@
       }
       overflow.push(c);
     });
-    chosen.sort(function (a, b) { return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || (b.priority - a.priority); });
+    chosen.sort(function (a, b) { return (avantDe(a) - avantDe(b)) || (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || (b.priority - a.priority); });
     var queue = [];
     chosen.forEach(function (c) {
       var parts = Math.ceil(c.minutes / cfg.blockMaxMin);
@@ -692,14 +734,25 @@
       since = fi === 0 ? (deja || 0) : 0;
       while (pending.length) {
         var gap = pending.length && pauseAvant(since, pending[0].minutes, lp) ? lp.min : 0, room = f[1] - t - gap, idx = -1, j;
-        for (j = 0; j < pending.length; j++) if (pending[j].minutes <= room) { idx = j; break; }
+        // place d'une tâche ici : jusqu'à la fin du créneau, et pas au-delà de son heure limite
+        var place = function (x) { return x.apres && hm(x.apres) > t + gap ? -1 : Math.min(room, avantDe(x) - t - gap); };
+        for (j = 0; j < pending.length; j++) if (pending[j].minutes <= place(pending[j])) { idx = j; break; }
         var c;
         if (idx >= 0) c = pending.splice(idx, 1)[0];
         else {
           var sj = -1;
-          for (j = 0; j < pending.length; j++) if (pending[j].splittable && room >= Math.max(pending[j].minMinutes, 20)) { sj = j; break; }
-          if (sj < 0) break;
-          var m = down5(room), p = pending[sj];
+          for (j = 0; j < pending.length; j++) if (pending[j].splittable && place(pending[j]) >= Math.max(pending[j].minMinutes, 20)) { sj = j; break; }
+          if (sj < 0) {
+            var tj = null;
+            for (j = 0; j < pending.length; j++) {
+              var aj = pending[j].apres ? hm(pending[j].apres) : null;
+              if (aj != null && aj > t && aj + Math.min(pending[j].minutes, pending[j].splittable ? pending[j].minMinutes : pending[j].minutes) <= Math.min(f[1], avantDe(pending[j])) && (tj == null || aj < tj)) tj = aj;
+            }
+            if (tj == null) break;
+            if (tj - t >= 15) since = 0;
+            t = tj; continue;
+          }
+          var m = down5(place(pending[sj])), p = pending[sj];
           c = merge(p, { minutes: m, partial: true });
           if (p.minutes - m >= 10) pending[sj] = merge(p, { minutes: p.minutes - m });
           else pending.splice(sj, 1);
@@ -730,7 +783,7 @@
       var m = reste[k];
       out.push({ kind: b.kind, key: k, subject: b.subject || null, subjects: b.subjects, title: String(b.title || '').replace(/ \(\d+\/\d+\)$/, ''),
         detail: b.detail || '', refs: b.refs || [], lessons: b.lessons || [], errors: b.errors,
-        minutes: m, minMinutes: Math.min(15, m), priority: b.priority != null ? b.priority : (PRIO_DEFAUT[b.kind] || 50), splittable: true });
+        minutes: m, minMinutes: Math.min(15, m), priority: b.priority != null ? b.priority : (PRIO_DEFAUT[b.kind] || 50), splittable: true, avant: b.avant, apres: b.apres });
     });
     return out;
   }
@@ -776,7 +829,10 @@
       var c = liste[i], ok = false;
       while (k < iv.length) {
         if (t < iv[k][0]) { if (iv[k][0] - t >= 15) cont = 0; t = iv[k][0]; }
+        if (c.apres && t < hm(c.apres)) { if (hm(c.apres) >= iv[k][1]) { k++; continue; } if (hm(c.apres) - t >= 15) cont = 0; t = hm(c.apres); }
         var pz = pauseAvant(cont, c.minutes, lp) ? lp.min : 0;
+        if (t + c.minutes > avantDe(c)) break;   // trop tard pour son heure limite
+        if (t + pz + c.minutes > avantDe(c)) pz = 0;
         if (t + pz + c.minutes <= iv[k][1]) {
           if (pz) { out.push({ kind: 'pause', start: t, end: t + pz, minutes: pz, long: true }); t += pz; cont = 0; }
           out.push(merge(c, { start: t, end: t + c.minutes })); t += c.minutes; cont += c.minutes; ok = true; break;
@@ -821,17 +877,33 @@
   }
   function besoin(liste, lp) { var m = liste.reduce(function (a, x) { return a + x.minutes; }, 0); return m + Math.floor(m / lp.afterMin) * lp.min; }
   // Pour chaque tâche : jusqu'à quelle heure on peut la prolonger sans perdre une tâche indispensable de la suite.
+  // Jusqu'à quelle heure prolonger la tâche en cours sans perdre ce qui suit d'indispensable (« suite », dans l'ordre) :
+  // tout doit tenir avant la fin de la soirée, et chaque tâche « avant HH:MM » avant son heure.
+  function limiteSuite(free, suite, lp) {
+    var oblig = suite.filter(function (x) { return (x.priority || 0) >= OBLIGATOIRE; });
+    var h = oblig.length ? heureLimite(free, besoin(oblig, lp)) : null, pour = oblig;
+    suite.forEach(function (x, i) {
+      if (!x.avant) return;
+      var a = hm(x.avant), avantLui = suite.slice(0, i + 1).filter(function (y) { return y === x || (y.priority || 0) >= OBLIGATOIRE; });
+      var fr = free.filter(function (f) { return f[0] < a; }).map(function (f) { return [f[0], Math.min(f[1], a)]; });
+      var hx = heureLimite(fr, besoin(avantLui, lp));
+      if (hx != null && (h == null || hx < h)) { h = hx; pour = [x]; }
+    });
+    return h == null ? null : { h: h, pour: pour.slice(0, 3).map(function (x) { return x.title; }) };
+  }
   function poserLimites(blocks, free, cfg) {
     var lp = (cfg && cfg.longPause) || { afterMin: 110, min: 25 };
     blocks.forEach(function (b) { delete b.limite; delete b.limitePour; });
     var t = blocks.filter(function (b) { return b.kind !== 'pause' && !b.done && !b.hors; }).sort(parDebut);
     t.forEach(function (b, i) {
-      var apres = t.slice(i + 1).filter(function (x) { return (x.priority || 0) >= OBLIGATOIRE; });
-      if (!apres.length) return;
-      var h = heureLimite(free, besoin(apres, lp));
-      if (h == null) return;
-      b.limite = fmtHM(h);
-      b.limitePour = apres.slice(0, 3).map(function (x) { return x.title; });
+      var r = limiteSuite(free, t.slice(i + 1), lp);
+      // une tâche « avant HH:MM » ne se prolonge pas au-delà de son heure
+      // sa propre heure limite (la colle commence) : pas de « Passe à la suite » à ce moment-là, la colle s'en charge
+      if (b.avant && (!r || hm(b.avant) < r.h)) r = { h: hm(b.avant), pour: [] };
+      if (!r) return;
+      if (r.h < hm(b.end)) r.h = hm(b.end);
+      b.limite = fmtHM(r.h);
+      b.limitePour = r.pour;
     });
   }
 
@@ -841,7 +913,10 @@
     var cfg = withDefaults(opts.cfg || {}), lp = cfg.longPause || { afterMin: 110, min: 25 };
     var depuis = opts.depuis, free = intervallesPlan(p), seq = p.seq || 0, enC = opts.enCours || null;
     var tout = p.blocks || [];
-    var gardes = tout.filter(function (b) { return b.kind === 'pause' ? (b.long && hm(b.end) <= depuis) : (b.done || b.id === enC); }).map(function (b) { return merge(b, {}); });
+    // une vraie pause passée n'est gardée que si elle a eu lieu (pas pendant une tâche faite qui a débordé dessus)
+    var faites = tout.filter(function (b) { return b.kind !== 'pause' && b.done; });
+    var aEuLieu = function (pz) { return pz.manuelle || !faites.some(function (f) { return hm(f.start) < hm(pz.end) && hm(pz.start) < hm(f.end); }); };
+    var gardes = tout.filter(function (b) { return b.kind === 'pause' ? (b.long && hm(b.end) <= depuis && aEuLieu(b)) : (b.done || b.id === enC); }).map(function (b) { return merge(b, {}); });
     var todo = tout.filter(function (b) { return b.kind !== 'pause' && !b.done && b.id !== enC; }).map(function (b, i) {
       var c = merge(b, {}); delete c.hors; delete c.limite; delete c.limitePour;
       if (c.rang == null) c.rang = 500 + i;
@@ -861,7 +936,7 @@
       if (src) { src.minutes += b.minutes; return false; }
       delete b.resteDe; return true;
     });
-    todo.sort(function (a, b) { return a.rang - b.rang; });
+    todo.sort(function (a, b) { return (avantDe(a) - avantDe(b)) || (a.rang - b.rang); });
     var r = caser(todo, free, depuis, travailContinu(tout, depuis, enC), lp);
     var placed = r.blocs.map(function (b) {
       var o = merge(b, { start: fmtHM(b.start), end: fmtHM(b.end) });
@@ -891,9 +966,10 @@
     if (!c || hm(c.end) >= t) return null;
     var r = reorganiser(p, { depuis: t, enCours: c.id, cfg: cfg });
     var lp = withDefaults(cfg).longPause;
-    var apres = r.blocks.filter(function (b) { return b.kind !== 'pause' && !b.done && !b.hors && b.id !== c.id && (b.priority || 0) >= OBLIGATOIRE; });
-    var lim = apres.length ? heureLimite(intervallesPlan(p), besoin(apres, lp)) : null;
-    return { plan: r, id: c.id, depasse: t - hm(c.end), limite: lim == null ? null : fmtHM(lim), limitePour: apres.slice(0, 3).map(function (x) { return x.title; }) };
+    var suite = r.blocks.filter(function (b) { return b.kind !== 'pause' && !b.done && !b.hors && b.id !== c.id; }).sort(parDebut);
+    var lim = limiteSuite(intervallesPlan(p), suite, lp);
+    if (c.avant && (!lim || hm(c.avant) < lim.h)) lim = { h: hm(c.avant), pour: [] };
+    return { plan: r, id: c.id, depasse: t - hm(c.end), limite: lim ? fmtHM(lim.h) : null, limitePour: lim ? lim.pour : [] };
   }
 
   // Une ligne : ce qui vient maintenant (le reste se voit dans la liste).
@@ -933,6 +1009,8 @@
       if (ctx.par) b.doneBy = ctx.par;
       if (reel != null) b.reel = reel;
       delete b.hors;
+      // le morceau mis de côté (« Ne rentre plus ce soir ») part avec la tâche : elle est faite, ou sa suite le remplace
+      p.blocks = p.blocks.filter(function (x) { return !(x.resteDe === b.id && !x.done); });
       if (mode === 'pasfini') {
         b.pasFini = true;
         var pm = b.minutesPrevues != null ? b.minutesPrevues : (b.minutes || 0), sp = reel != null ? reel : pm, lsn = b.lessons || [], avecSeances = /^(j0|sr|colle|ds|interro)$/.test(b.kind) && lsn.length;
@@ -1079,8 +1157,17 @@
         if (b.partial) o.partial = true;
         if (b.subjects && b.subjects.length) o.subjects = b.subjects;
         if (b.errors && b.errors.length) o.errors = b.errors;
+        if (b.avant) o.avant = b.avant;
+        if (b.apres) o.apres = b.apres;
       }
       return o;
+    });
+    var parBase = {};
+    blocks.forEach(function (o) { if (o.kind !== 'pause') { var k = o.key.split('#')[0]; (parBase[k] = parBase[k] || []).push(o); } });
+    Object.keys(parBase).forEach(function (k) {
+      var l = parBase[k];
+      if (l.length < 2) return;
+      l.forEach(function (o, i) { o.key = k + '#' + (i + 1); o.title = o.title.replace(/ \(\d+\/\d+\)$/, '') + ' (' + (i + 1) + '/' + l.length + ')'; });
     });
     var vus = {};
     blocks.forEach(function (o) {
@@ -1088,13 +1175,16 @@
       o.lessons = (o.lessons || []).filter(function (l) { if (vus[l.id]) return false; vus[l.id] = 1; return true; });
     });
     var notes = built.notes.slice();
-    var lost = res.overflow.filter(function (c) { return reste || (c.kind !== 'td' && !(c.kind === 'todo' && c.priority < 90)); });
+    var lost = res.overflow.filter(function (c) { return c.minutes >= 10 && (reste || (c.kind !== 'td' && c.kind !== 'lang' && !(c.kind === 'todo' && c.priority < 90) && !(c.kind === 'dm' && c.partial))); });
     lost = lost.filter(function (c, i) { return lost.findIndex ? lost.findIndex(function (x) { return x.key === c.key; }) === i : true; });
-    if (lost.length) notes.push((reste ? 'Retiré faute de temps : ' : 'Pas assez de temps aujourd’hui pour : ') + lost.map(function (c) { return c.title + ' (' + fmtDur(c.minutes) + ')'; }).join(', ') + '.');
-    if (!ft.free.length && info.windows.length) notes.push('Aucun créneau libre aujourd’hui dans tes horaires de travail.');
+    lost.filter(function (c) { return c.avant; }).forEach(function (c) { notes.push('Pas de temps libre avant ' + hText(c.avant) + ' pour « ' + c.title + ' » : fais-le dès que tu peux.'); });
+    lost = lost.filter(function (c) { return !c.avant; });
     var work = blocks.filter(function (b) { return b.kind !== 'pause'; });
     var freeMin = ft.free.reduce(function (a, f) { return a + f[1] - f[0]; }, 0);
     var usedMin = blocks.reduce(function (a, b) { return a + b.minutes; }, 0);
+    var parMarge = !reste && lost.length && freeMin - usedMin >= Math.min.apply(null, lost.map(function (c) { return c.minutes; }));
+    if (lost.length) notes.push((reste ? 'Retiré faute de temps : ' : parMarge ? 'Reporté pour te laisser du temps libre : ' : 'Pas assez de temps aujourd’hui pour : ') + lost.map(function (c) { return c.title + ' (' + fmtDur(c.minutes) + ')'; }).join(', ') + '.');
+    if (!ft.free.length && info.windows.length) notes.push('Aucun créneau libre aujourd’hui dans tes horaires de travail.');
     if (input.minimal) notes.unshift('Plan minimal : seulement l’essentiel de ce soir. Le reste attend demain.');
     poserLimites(blocks, ft.free, cfg);
     var cl = info.cours ? classesOn(info.wd, cfg) : [];
