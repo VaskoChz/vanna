@@ -1,19 +1,19 @@
-/* Vanna partagé, version web (pour l'iPhone de la binôme) : remplace natif.js.
-   Les données viennent de Firestore (projet Firebase « Vanna ») par l'API REST, avec le même protocole que
-   l'appli Android (SyncMoteur.java) : collection « v », un document par chemin (p, d = JSON, x = supprimé,
-   a = appareil, t = heure du serveur). Copie locale dans IndexedDB : la page s'ouvre aussi sans réseau.
-   Connexion par adresse e-mail et mot de passe ; seuls les comptes autorisés par les règles lisent quelque chose. */
+/* Vanna 3 : les données partagées, sur l'iPhone de la binôme comme dans l'appli Android (même page).
+   Les données viennent de Firestore (projet Firebase « Vanna ») par l'API REST, avec le protocole de Vanna 2 :
+   collection « v », un document par chemin (p, d = JSON, x = supprimé, a = appareil, t = heure du serveur).
+   Copie locale dans IndexedDB : la page s'ouvre aussi sans réseau.
+   Connexion par adresse e-mail et mot de passe ; seuls les comptes autorisés par les règles lisent quelque chose.
+   Avec « ?fond=1 » (l'appli Android, sans écran) : pas d'écran de connexion, juste la synchronisation. */
 (function () {
   'use strict';
   var CLE = 'AIzaSyAnGhg_LFpFW9QrXMXqiXtxL8VCjoW1_iw', PROJET = 'vanna-318a6';
   var B = window.VANNA_BASES || { auth: 'https://identitytoolkit.googleapis.com/v1/', jeton: 'https://securetoken.googleapis.com/v1/token', fs: 'https://firestore.googleapis.com/v1/' };
   var DOCS = 'projects/' + PROJET + '/databases/(default)/documents';
   var LOCALES = { veille: 1 };
-  window.VANNA_APP = true;
-  window.VANNA_WEB = true;
-  document.documentElement.classList.add('web');
+  var FOND = /[?&]fond=1/.test(location.search);
+  window.VANNA_FOND = FOND;
 
-  var M = new Map(), sales = new Set(), listeners = [], agendaVues = [];
+  var M = new Map(), sales = new Set(), listeners = [];
   var C = lireCompte(), jetonVal = null, jetonExp = 0, cycleEnCours = null, envoiPrevu = null;
   var appareil = (function () { var a = ls('vanna.appareil'); if (!a) { a = 'web-' + Math.random().toString(36).slice(2, 12); ls('vanna.appareil', a); } return a; })();
 
@@ -118,7 +118,6 @@
     }
     return page().then(function () {
       if (change) prevenir(null);
-      if (agenda) agendaVues.forEach(function (f) { try { f(); } catch (e) { } });
       return change;
     });
   }
@@ -214,33 +213,14 @@
   }
   var db = { doc: docRef, collection: function (p) { return colRef(p); } };
 
-  // L'agenda : les colles publiées par le téléphone de Vassil (agenda/evenements), en lecture seule.
-  function evenements(input) {
-    var d = M.get('agenda/evenements'), l = (d && d.events) || [], de = (input && input.startTime) || '', a = (input && input.endTime) || '9999';
-    return l.filter(function (e) { var s = (e.start && (e.start.dateTime || e.start.date)) || ''; return s >= de.slice(0, s.length) && s < a.slice(0, s.length); });
-  }
-  var mcp = {
-    callTool: function (server, tool, input) { return Promise.resolve({ payload: tool === 'list_events' ? { events: evenements(input) } : {} }); },
-    watchTool: function (server, tool, input, h) {
-      var f = function () { h({ type: 'data', result: { payload: { events: evenements(input) } } }); };
-      setTimeout(f, 0); agendaVues.push(f);
-      return function () { var i = agendaVues.indexOf(f); if (i >= 0) agendaVues.splice(i, 1); };
-    }
-  };
-
-  // Ce que la page attend du téléphone, sans le téléphone.
-  window.VannaNatif = {
-    prefs: function () { return '{}'; }, diagnostic: function () { return '{}'; },
-    partage: function () { return ''; }, partagePdf: function () { return 'null'; },
-    ouvrirLien: function (u) { var a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); },
-    ouvrirPdf: function () { }, demanderAgenda: function () { }, connecte: function () { return false; }, connexion: function () { }
-  };
-
   function etat() { return JSON.stringify({ connecte: !!C.refresh, email: C.email || '', verifie: !!C.verifie, derniere: C.derniere ? String(C.derniere) : '', erreur: C.erreur || '', enAttente: sales.size }); }
   function repondre(message) { if (window.__vannaSync) window.__vannaSync(Object.assign(JSON.parse(etat()), message ? { message: message } : {})); }
   window.VannaWeb = {
     etat: etat,
+    moi: function () { return C.email ? String(C.email).toLowerCase() : ''; },
     maintenant: function () { cycle().then(function () { repondre('Synchronisé.'); }, function (e) { repondre(texte(e.code)); }); },
+    // Envoie tout de suite ce qui attend (l'appli Android, avant de rendre la main).
+    envoyer: function () { clearTimeout(envoiPrevu); return C.refresh && C.verifie ? envoyer().catch(function () { return 0; }) : Promise.resolve(0); },
     deconnexion: function () { C = {}; ecrireCompte(); sales.clear(); M.clear(); toutEffacer().then(function () { location.reload(); }); }
   };
 
@@ -268,7 +248,7 @@
     var tete = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><img src="logo.svg" width="46" height="34" alt=""><span style="font-family:Pacifico,cursive;font-size:30px;line-height:1">Vanna</span></div>';
     var msg = message ? '<p role="status" style="margin:0;color:var(--doux,#ffd9d4)">' + message + '</p>' : '';
     var h;
-    if (mode === 'connexion') h = tete + '<p class="fine" style="margin:0">Vanna partagé : connecte-toi avec ton adresse e-mail.</p>' + msg +
+    if (mode === 'connexion') h = tete + '<p class="fine" style="margin:0">Connecte-toi avec ton adresse e-mail : tes échéances et la liste du soir sont partagées avec ton binôme.</p>' + msg +
       '<label class="field" style="margin:0"><span>Adresse e-mail</span><input type="email" id="vwMail" autocomplete="username" autocapitalize="none" value="' + (C.email || '').replace(/"/g, '&quot;') + '"></label>' +
       '<label class="field" style="margin:0"><span>Mot de passe (6 caractères au moins)</span><input type="password" id="vwMdp" autocomplete="current-password"></label>' +
       '<button class="btn primary" type="submit">Se connecter</button><button class="btn" type="button" data-vw="cree">Créer mon compte</button><button class="btn ghost" type="button" data-vw="oubli">Mot de passe oublié ?</button>';
@@ -305,6 +285,11 @@
     p.catch(function (e) { afficher(a === 'co' || a === 'cree' || a === 'oubli' ? 'connexion' : 'chargement', texte((e && e.code) || 'erreur')); });
   }
   function demarrer() {
+    if (FOND) {
+      // Sans écran : rien à afficher, on synchronise ce qu'on peut et la page fait le reste.
+      if (!C.refresh || !C.verifie) { siPret(null); return Promise.resolve(); }
+      return cycle().catch(function () { }).then(function () { lancer(); });
+    }
     if (!C.refresh) return Promise.resolve(afficher('connexion'));
     return jeton().then(function () {
       if (!C.verifie) return afficher('verif');
@@ -326,6 +311,7 @@
     if (ecran) ecran.hidden = true;
     if (lance) return; lance = true;
     siPret(db);
+    if (FOND) return;
     setInterval(function () { if (!document.hidden && C.refresh) cycle().catch(function () { }); }, 15000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && C.refresh) cycle().catch(function () { }); });
     window.addEventListener('online', function () { cycle().catch(function () { }); });
@@ -334,13 +320,12 @@
   window.claude = {
     use: function (name) {
       if (name === 'db') return pret;
-      if (name === 'mcp') return Promise.resolve(mcp);
       return Promise.resolve(null);
     }
   };
 
   chargerLocal().then(function () {
-    var go = function () { demarrer().catch(function (e) { afficher(C.refresh ? 'chargement' : 'connexion', texte((e && e.code) || 'erreur')); }); };
+    var go = function () { demarrer().catch(function (e) { if (FOND) { siPret(null); return; } afficher(C.refresh ? 'chargement' : 'connexion', texte((e && e.code) || 'erreur')); }); };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
   });
 })();

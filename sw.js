@@ -1,7 +1,7 @@
-// Vanna web hors ligne : la page et ses fichiers viennent du cache, mis à jour en arrière-plan.
+// Vanna 3 hors ligne : la page et ses fichiers viennent du cache, mis à jour en arrière-plan.
 // Les données (Firestore) ne passent jamais par ici : elles sont dans IndexedDB.
-const CACHE = 'vanna-v1';
-const FICHIERS = ['./', 'index.html', 'web.js', 'planner.js', 'logo.svg', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png',
+const CACHE = 'vanna-v3';
+const FICHIERS = ['./', 'index.html', 'web.js', 'liste.js', 'logo.svg', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png',
   'polices/hanken-grotesk-latin-400-normal.woff2', 'polices/hanken-grotesk-latin-500-normal.woff2', 'polices/hanken-grotesk-latin-600-normal.woff2',
   'polices/hanken-grotesk-latin-700-normal.woff2', 'polices/pacifico-latin-400-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
