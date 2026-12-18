@@ -36,10 +36,12 @@ h2{font-size:18px;line-height:1.25;margin:28px 0 8px;font-weight:600}
 /* l'état de la soirée */
 .etat{background:var(--plane2);border-radius:var(--r);padding:14px 16px;margin:0 0 14px;border-left:3px solid var(--accent)}
 .etat b{display:block;font-size:19px;line-height:1.3;font-weight:600}
-.etat span{display:block;font-size:14px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
+.etat .sous{display:block;font-size:14px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
 .etat.calme{border-left-color:var(--line2)}
 /* la liste du soir */
-ol.liste{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.liste{list-style:none;margin:0;padding:0}
+ol.liste>li{margin:0 0 8px}
+ol.liste>li.limite{margin:6px 0 14px}
 .tache{display:grid;grid-template-columns:34px minmax(0,1fr) 48px;align-items:center;gap:6px;background:var(--plane);border-radius:var(--r);padding:6px 8px 6px 10px}
 .tache .num{font-size:20px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;text-align:center}
 .tache .corps{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-height:56px;justify-content:center;background:transparent;border:0;padding:6px 4px;text-align:left;cursor:pointer;color:var(--ink)}
@@ -114,37 +116,42 @@ nav.tabs a[aria-current=page]{color:var(--accent);font-weight:600}
 .card input[type=text],.card input[type=date],.card input[type=time],.card input[type=number],.card select,.card textarea.f{background:var(--bg)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;top:calc(12px + env(safe-area-inset-top));background:var(--doux);color:var(--onAccent);padding:10px 16px;border-radius:22px;font-size:15px;z-index:30;max-width:calc(100% - 32px)}
 .skel{height:64px;border-radius:var(--r);background:linear-gradient(90deg,var(--plane),transparent);opacity:.6}
-/* ---------- le mouvement (3.1) : rapide, discret, jamais de bleu ; coupé si le téléphone demande moins d'animations ---------- */
+/* ---------- le mouvement (3.2) : bien visible, jamais de bleu ; coupé si le téléphone demande moins d'animations ---------- */
 *{-webkit-tap-highlight-color:transparent}
 ::selection{background:rgb(236 106 88 / .35)}
 input,textarea{caret-color:var(--accent)}
-:root{--ressort:cubic-bezier(.34,1.45,.5,1);--file:cubic-bezier(.2,.8,.2,1)}
+:root{--ressort:cubic-bezier(.34,1.45,.5,1);--file:cubic-bezier(.2,.8,.2,1);--douce:cubic-bezier(.22,1,.36,1)}
 /* appui : le doigt se sent, sans surbrillance */
-.tache .corps,.btn,.row,.fc,.chip,summary{transition:transform .14s var(--file)}
+.tache .corps,.btn,.row,.fc,.chip,summary{transition:transform .18s var(--file)}
 .tache .corps:active,.btn:active,.row:active,.fc:active,summary:active{transform:scale(.97)}
-/* la liste : la coche se remplit, le trait se dessine, le titre se raye */
-.tache{transition:background-color .25s ease,box-shadow .25s ease,opacity .3s ease}
-.tache .num{transition:color .25s ease}
-.tache .ti{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:transparent;transition:color .25s ease,text-decoration-color .3s ease .05s}
+/* la liste : la coche se remplit avec un rebond, le trait se dessine, puis le titre se raye */
+.tache{transition:background-color .5s ease,box-shadow .5s ease,opacity .65s ease}
+.tache .num{transition:color .5s ease}
+.tache .ti{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:transparent;transition:color .55s ease .12s,text-decoration-color .6s ease .22s}
 .tache.done .ti{text-decoration-color:currentColor}
-.chk{transition:transform .14s var(--file),background-color .2s ease,border-color .2s ease}
+.chk{transition:transform .18s var(--file),background-color .4s ease,border-color .4s ease}
 .chk:active{transform:scale(.88)}
-.chk svg path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .28s ease .06s}
+.chk svg path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .55s cubic-bezier(.65,0,.35,1) .15s}
 .tache.done .chk svg path{stroke-dashoffset:0}
-.chk.pop{animation:pop .4s var(--ressort)}
-@keyframes pop{0%{transform:scale(.82)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
-.entree{animation:monte .38s var(--file) backwards;animation-delay:calc(var(--i,0) * 45ms)}
-@keyframes monte{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-details[open]>:not(summary){animation:monte .28s var(--file)}
+.chk.pop{animation:pop .7s var(--ressort)}
+@keyframes pop{0%{transform:scale(.76)}40%{transform:scale(1.2)}66%{transform:scale(.95)}100%{transform:scale(1)}}
+/* arrivée en cascade (ouverture de l'appli) */
+.entree{animation:monte .8s var(--douce) backwards;animation-delay:calc(var(--i,0) * 95ms)}
+@keyframes monte{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:none}}
+details[open]>:not(summary){animation:monte .55s var(--douce)}
+/* la phrase du haut : les mots qui changent roulent, les autres ne bougent pas */
+.etat{transition:border-color .7s ease,background-color .7s ease}
+.etat b,.etat .sous{perspective:520px}
+.etat .mot{display:inline-block;transform-origin:50% 60%;backface-visibility:hidden}
 /* feuilles : elles montent du bas, et se ferment en les glissant vers le bas */
-.sheet{transition:background-color .26s ease}
+.sheet{transition:background-color .45s ease}
 .sheet.ouverte{background:rgb(0 0 0 / .6)}
-.card{transform:translateY(100%);transition:transform .34s var(--file);overscroll-behavior:contain}
+.card{transform:translateY(100%);transition:transform .58s var(--douce);overscroll-behavior:contain}
 .sheet.ouverte .card{transform:none}
 .card .poignee{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:-8px auto 14px}
 /* message */
-.toast{transition:opacity .22s ease,transform .3s var(--file)}
-.toast.cache{opacity:0;transform:translate(-50%,-14px)}
+.toast{transition:opacity .35s ease,transform .5s var(--douce)}
+.toast.cache{opacity:0;transform:translate(-50%,-16px)}
 /* barre du bas : une pastille glisse d'un onglet à l'autre, l'icône saute */
 nav.tabs div{position:relative}
 nav.tabs .pastille{position:absolute;top:9px;left:0;width:calc(100% / 3);height:28px;display:flex;justify-content:center;pointer-events:none}
@@ -206,7 +213,7 @@ nav.tabs a.saut svg{animation:saut .45s var(--ressort)}
 const L = window.VannaListe;
 const NAT = window.VannaNatif || null;     // l'appli Android (absente sur l'iPhone)
 const FOND = !!window.VANNA_FOND;          // l'appli Android sans écran : synchroniser, publier, rendre la main
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nowISO = () => new Date().toISOString();
@@ -233,6 +240,69 @@ document.addEventListener('animationend', ev => {
   else if (n === 'saut') { const a = el.closest('a'); if (a) a.classList.remove('saut'); }
   else if (n === 'monte' && el.classList) el.classList.remove('entree');
 });
+// La phrase du haut change (une coche, le temps qui passe) : les mots communs restent en place ; ceux qui changent
+// basculent et sortent par le haut, puis les nouveaux montent un par un. La hauteur suit en douceur.
+const morphes = new WeakMap();
+function motsHTML(mots, de, a) { return mots.map((m, i) => '<span class="mot' + (i >= de && i < a ? ' neuf' : '') + '">' + esc(m) + '</span>').join(' '); }
+function morpher(el, texte) {
+  if (el.dataset.t === texte) return;
+  const ancien = el.dataset.t;
+  el.dataset.t = texte;
+  const prec = morphes.get(el);
+  if (prec) { morphes.delete(el); prec.forEach(a => a.cancel()); el.style.overflow = ''; }
+  const B = texte ? texte.split(' ') : [];
+  if (!ancien || !texte || moinsDeMouvement()) { el.innerHTML = motsHTML(B, 0, 0); return; }
+  const A = ancien.split(' ');
+  let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
+  let q = 0; while (q < A.length - p && q < B.length - p && A[A.length - 1 - q] === B[B.length - 1 - q]) q++;
+  const anims = [];
+  morphes.set(el, anims);
+  const vieux = Array.from(el.querySelectorAll('.mot')).slice(p, A.length - q), SORTIE = 340, PAS = 35;
+  vieux.forEach((m, i) => anims.push(m.animate([
+    { opacity: 1, transform: 'none' },
+    { opacity: 0, transform: 'translateY(-.6em) rotateX(55deg)' }
+  ], { duration: SORTIE, delay: i * PAS, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })));
+  const t = setTimeout(() => {
+    if (morphes.get(el) !== anims) return;     // une autre phrase est arrivée entre-temps
+    const h0 = el.getBoundingClientRect().height;
+    el.innerHTML = motsHTML(B, p, B.length - q);
+    const h1 = el.getBoundingClientRect().height;
+    if (Math.abs(h1 - h0) > 1) {
+      el.style.overflow = 'hidden';
+      const h = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' });
+      h.onfinish = h.oncancel = () => { el.style.overflow = ''; };
+      anims.push(h);
+    }
+    el.querySelectorAll('.mot.neuf').forEach((m, i) => anims.push(m.animate([
+      { opacity: 0, transform: 'translateY(.75em) rotateX(-65deg)' },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 640, delay: i * 65, easing: 'cubic-bezier(.34,1.32,.5,1)', fill: 'backwards' })));
+  }, vieux.length ? SORTIE + (vieux.length - 1) * PAS : 0);
+  anims.push({ cancel: () => clearTimeout(t) });
+}
+// Une ligne de la liste se referme (hauteur, marges, opacité) puis disparaît : les suivantes remontent en douceur.
+function replier(li) {
+  li.classList.add('part');
+  const h = li.getBoundingClientRect().height, st = getComputedStyle(li);
+  li.style.overflow = 'hidden';
+  const a = li.animate([
+    { height: h + 'px', marginTop: st.marginTop, marginBottom: st.marginBottom, opacity: 1 },
+    { height: h + 'px', marginTop: st.marginTop, marginBottom: st.marginBottom, opacity: 0, offset: .35 },
+    { height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 }
+  ], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+  a.onfinish = () => li.remove();
+}
+// Une ligne s'ouvre à sa place : les suivantes descendent en douceur, puis elle apparaît.
+function deplier(li) {
+  const h = li.getBoundingClientRect().height, st = getComputedStyle(li);
+  li.style.overflow = 'hidden';
+  const a = li.animate([
+    { height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0, transform: 'scale(.96)' },
+    { height: h + 'px', marginTop: st.marginTop, marginBottom: st.marginBottom, opacity: 0, transform: 'scale(.96)', offset: .55 },
+    { height: h + 'px', marginTop: st.marginTop, marginBottom: st.marginBottom, opacity: 1, transform: 'none' }
+  ], { duration: 760, easing: 'cubic-bezier(.65,0,.35,1)' });
+  a.onfinish = a.oncancel = () => { li.style.overflow = ''; };
+}
 // Tout est fait : des cœurs, comme sur le logo, montent depuis la dernière coche, et le logo bat.
 const COEUR = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
 function feterFin(el) {
@@ -246,17 +316,19 @@ function feterFin(el) {
     sv.setAttribute('width', '20'); sv.setAttribute('height', '20'); sv.setAttribute('viewBox', '0 0 24 24');
     sv.innerHTML = '<path fill="' + couleurs[i % 3] + '" d="' + COEUR + '"/>';
     box.appendChild(sv);
-    const a = -Math.PI / 2 + (Math.random() - .5) * 1.9, d = 70 + Math.random() * 100, dx = Math.cos(a) * d, dy = Math.sin(a) * d, rot = (Math.random() - .5) * 70, sc = .55 + Math.random() * .7;
+    const a = -Math.PI / 2 + (Math.random() - .5) * 1.9, d = 90 + Math.random() * 120, dx = Math.cos(a) * d, dy = Math.sin(a) * d, rot = (Math.random() - .5) * 70, sc = .55 + Math.random() * .7;
     sv.animate([
       { transform: 'translate(0,0) scale(.3)', opacity: 1 },
       { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ') rotate(' + rot + 'deg)', opacity: 1, offset: .65 },
       { transform: 'translate(' + (dx * 1.12) + 'px,' + (dy - 40) + 'px) scale(' + (sc * .8) + ') rotate(' + rot + 'deg)', opacity: 0 }
-    ], { duration: 1050 + Math.random() * 450, delay: Math.random() * 140, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+    ], { duration: 1800 + Math.random() * 600, delay: Math.random() * 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
   }
   document.body.appendChild(box);
-  setTimeout(() => box.remove(), 1900);
+  setTimeout(() => box.remove(), 2800);
   const logo = $('.brand .logo');
-  if (logo) logo.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: .2 }, { transform: 'scale(.95)', offset: .42 }, { transform: 'scale(1.1)', offset: .62 }, { transform: 'scale(1)' }], { duration: 950, easing: 'ease-out' });
+  if (logo) logo.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: .2 }, { transform: 'scale(.95)', offset: .42 }, { transform: 'scale(1.1)', offset: .62 }, { transform: 'scale(1)' }], { duration: 1400, easing: 'ease-out' });
+  const et = $('#soirEtat');
+  if (et) et.animate([{ boxShadow: '0 0 0 0 rgb(236 106 88 / 0)' }, { boxShadow: '0 0 0 7px rgb(236 106 88 / .28)', offset: .35 }, { boxShadow: '0 0 0 16px rgb(236 106 88 / 0)' }], { duration: 1500, easing: 'ease-out' });
 }
 function subj(s) { return S.cfg.subjects[s] || S.cfg.subjects.autre; }
 function sw(s) { return '<i class="sw" style="--c:' + esc(subj(s).color) + '"></i>'; }
@@ -393,45 +465,66 @@ function majLigne(li, t, c, hors) {
   chk.setAttribute('aria-pressed', c ? 'true' : 'false');
   chk.setAttribute('aria-label', (c ? 'Décocher : ' : 'Fait : ') + t.title);
 }
+function cleSuivante(li) { for (let x = li.nextElementSibling; x; x = x.nextElementSibling) if (x.classList.contains('tache') && !x.classList.contains('part')) return x.dataset.key; return null; }
 function majListe(l, co, e) {
-  const ol = $('#soirListe'), anime = !moinsDeMouvement();
+  const ol = $('#soirListe'), entree = S.entree, anime = !entree && !moinsDeMouvement();
   ol.querySelectorAll('.skel, .vide').forEach(x => x.remove());
   if (!l.taches.length) {
-    ol.innerHTML = '<li class="vide' + (S.entree ? ' entree' : '') + '">' + esc(l.plages.length ? 'Rien d’urgent : profite, ou avance ce que tu veux.' : 'Pas de temps de travail prévu aujourd’hui.') + '</li>';
+    ol.innerHTML = '<li class="vide' + (entree ? ' entree' : '') + '">' + esc(l.plages.length ? 'Rien d’urgent : profite, ou avance ce que tu veux.' : 'Pas de temps de travail prévu aujourd’hui.') + '</li>';
     S.entree = false;
     return;
   }
-  // FLIP : où étaient les lignes avant la mise à jour
+  const ligneDe = k => ol.querySelector('li.tache:not(.part)[data-key="' + CSS.escape(k) + '"]');
+  // 1. les tâches qui ne sont plus dans la liste se referment
+  const voulues = l.taches.map(t => t.key);
+  ol.querySelectorAll('li.tache:not(.part)').forEach(li => { if (voulues.indexOf(li.dataset.key) < 0) { if (anime) replier(li); else li.remove(); } });
+  // 2. l'ordre des tâches déjà affichées a-t-il changé ? (rare : une échéance modifiée)
+  const presentes = Array.from(ol.querySelectorAll('li.tache:not(.part)')).map(li => li.dataset.key);
+  const attendues = voulues.filter(k => presentes.indexOf(k) >= 0);
+  const reordonne = attendues.some((k, i) => k !== presentes[i]);
   const avant = new Map();
-  if (!S.entree && anime) ol.querySelectorAll('li.tache, li.limite').forEach(li => avant.set(li.dataset.key || '§limite', li.getBoundingClientRect().top));
-  let limite = ol.querySelector('li.limite');
-  const ordre = [], neuves = new Set();
+  if (reordonne && anime) ol.querySelectorAll('li.tache:not(.part)').forEach(li => avant.set(li.dataset.key, li.getBoundingClientRect().top));
+  // 3. mise à jour sur place ; une ligne n'est déplacée que si l'ordre change (sinon elle perdrait ses transitions)
+  const neuves = [];
+  let prec = null;
   l.taches.forEach(t => {
     const c = co[t.key], hors = !c && e.depasse && t.n >= e.depasse && !e.fini;
-    if (e.depasse && t.n === e.depasse && !e.fini && !c) {
-      if (!limite) { limite = document.createElement('li'); limite.className = 'limite'; neuves.add(limite); }
-      limite.textContent = 'Au-delà, ça ne rentre plus ' + (l.jour.cours ? 'ce soir' : 'aujourd’hui');
-      ordre.push(limite);
-    }
-    let li = ol.querySelector('li.tache[data-key="' + CSS.escape(t.key) + '"]');
-    if (!li) { li = ligneNeuve(t); neuves.add(li); }
+    let li = ligneDe(t.key);
+    if (!li) { li = ligneNeuve(t); neuves.push(li); }
     majLigne(li, t, c, hors);
-    ordre.push(li);
+    if (reordonne || !li.parentNode) { const ref = prec ? prec.nextSibling : ol.firstChild; if (li !== ref) ol.insertBefore(li, ref); }
+    prec = li;
   });
-  // Ne déplacer une ligne que si l'ordre change : une ligne déplacée perdrait sa transition (coche, rature).
-  Array.from(ol.children).forEach(li => { if (ordre.indexOf(li) < 0) li.remove(); });
-  const rangs = ordre.filter(li => li !== limite), presents = Array.from(ol.children).filter(li => li.classList.contains('tache'));
-  if (rangs.length !== presents.length || rangs.some((li, i) => li !== presents[i])) rangs.forEach(li => ol.appendChild(li));
-  const iLim = ordre.indexOf(limite);
-  if (iLim >= 0) { const suivant = ordre[iLim + 1] || null; if (limite.parentNode !== ol || limite.nextElementSibling !== suivant) ol.insertBefore(limite, suivant); }
-  if (S.entree) { ordre.forEach((li, i) => { li.style.setProperty('--i', i); rejouer(li, 'entree'); }); S.entree = false; return; }
+  // 4. la limite « ça ne rentre plus » : l'ancienne se referme, la nouvelle s'ouvre à sa place
+  const cible = e.depasse && !e.fini ? l.taches.find(t => t.n === e.depasse && !co[t.key]) : null;
+  const texte = 'Au-delà, ça ne rentre plus ' + (l.jour.cours ? 'ce soir' : 'aujourd’hui');
+  const lim = ol.querySelector('li.limite:not(.part)');
+  const voulue = cible ? cible.key : null;
+  if (!lim || cleSuivante(lim) !== voulue) {
+    if (lim) { if (anime) replier(lim); else lim.remove(); }
+    if (voulue) {
+      const nv = document.createElement('li');
+      nv.className = 'limite';
+      nv.textContent = texte;
+      ol.insertBefore(nv, ligneDe(voulue));
+      if (anime && !reordonne) neuves.push(nv);
+    }
+  } else if (lim.textContent !== texte) lim.textContent = texte;
+  // 5. le mouvement
+  if (entree) {
+    Array.from(ol.children).forEach((li, i) => { li.style.setProperty('--i', i + 1); rejouer(li, 'entree'); });
+    S.entree = false;
+    return;
+  }
   if (!anime) return;
-  ordre.forEach(li => {
-    const k = li.dataset.key || '§limite';
-    if (neuves.has(li) || !avant.has(k)) { li.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
-    const dy = avant.get(k) - li.getBoundingClientRect().top;
-    if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  });
+  if (reordonne) {
+    ol.querySelectorAll('li.tache:not(.part)').forEach(li => {
+      if (!avant.has(li.dataset.key)) return;
+      const dy = avant.get(li.dataset.key) - li.getBoundingClientRect().top;
+      if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
+    });
+  }
+  neuves.forEach(deplier);
 }
 function drawSoir() {
   if (!S.pret.cfg || !S.pret.items || !S.pret.coches) return;
@@ -444,11 +537,11 @@ function drawSoir() {
   const premiere = et.hidden;
   et.hidden = false;
   et.classList.toggle('calme', !nb || e.fini || !e.aFaire);
-  if (!et.querySelector('b')) et.innerHTML = '<b></b><span></span>';
-  const pl = l.plages.map(p => L.hText(p[0]) + '–' + L.hText(p[1])).join(', '), b = et.querySelector('b'), sp = et.querySelector('span'), ph = L.phrase(l, e);
-  // la phrase change (une coche, le temps qui passe) : elle remonte en fondu
-  if (b.textContent !== ph) { const avait = b.textContent; b.textContent = ph; if (avait && !moinsDeMouvement()) b.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
-  sp.textContent = pl ? 'Temps libre : ' + pl + (e.faites ? ' · ' + e.faites + ' faite' + (e.faites > 1 ? 's' : '') : '') : '';
+  if (!et.querySelector(':scope > span.sous')) et.innerHTML = '<b></b><span class="sous"></span>';
+  // (les mots de la phrase sont eux-mêmes des <span> : on vise la ligne du dessous par sa classe)
+  const pl = l.plages.map(p => L.hText(p[0]) + '–' + L.hText(p[1])).join(', '), b = et.querySelector(':scope > b'), sp = et.querySelector(':scope > span.sous');
+  morpher(b, L.phrase(l, e));
+  morpher(sp, pl ? 'Temps libre : ' + pl + (e.faites ? ' · ' + e.faites + ' faite' + (e.faites > 1 ? 's' : '') : '') : '');
   sp.hidden = !pl;
   if (premiere) rejouer(et, 'entree');
   majListe(l, co, e);
@@ -683,7 +776,7 @@ function closeSheet(vite) {
   card.style.transition = ''; card.style.transform = '';
   clearTimeout(fermeT);
   const fin = () => { sh.hidden = true; card.innerHTML = ''; };
-  if (vite || moinsDeMouvement()) fin(); else fermeT = setTimeout(fin, 320);
+  if (vite || moinsDeMouvement()) fin(); else fermeT = setTimeout(fin, 600);
   if (retourFocus && retourFocus.focus) try { retourFocus.focus({ preventScroll: true }); } catch (e) { }
 }
 // Glisser la feuille vers le bas pour la fermer (depuis la poignée, ou quand elle est en haut).
@@ -785,7 +878,7 @@ function route() {
   window.scrollTo(0, 0);
   if (change && !moinsDeMouvement()) {
     const sens = VUES.indexOf(vue) > VUES.indexOf(avant) ? 1 : -1;
-    $('#v-' + vue).animate([{ opacity: 0, transform: 'translateX(' + (sens * 28) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    $('#v-' + vue).animate([{ opacity: 0, transform: 'translateX(' + (sens * 40) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
   vueAffichee = vue;
 }
