@@ -20,6 +20,10 @@
   --accent:#ec6a58;--onAccent:#1a0f0d;--doux:#ffd9d4;--warn:#f5a880;--r:16px}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
+/* iPhone, appli installée sur l'écran d'accueil : tant que la page est plus courte que l'écran, iOS lui donne une fenêtre
+   raccourcie de la hauteur de la barre d'état, et la barre du bas remonte d'autant (onglet presque vide).
+   Une page au moins aussi haute que l'écran récupère toute la hauteur ; le min() l'empêche de défiler. */
+@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -213,7 +217,7 @@ nav.tabs a.saut svg{animation:saut .45s var(--ressort)}
 const L = window.VannaListe;
 const NAT = window.VannaNatif || null;     // l'appli Android (absente sur l'iPhone)
 const FOND = !!window.VANNA_FOND;          // l'appli Android sans écran : synchroniser, publier, rendre la main
-const VERSION = '3.2.0';
+const VERSION = '3.2.1';
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nowISO = () => new Date().toISOString();
