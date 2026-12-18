@@ -28,7 +28,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:10px;font-family:"Pacifico","Hanken Grotesk",cursive;font-size:28px;line-height:1}
 .brand .logo{width:46px;height:34px;object-fit:contain}
 .hdr{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom));overflow-x:clip}
 h1{font-size:clamp(34px,9vw,46px);line-height:1.05;margin:18px 0 4px;font-weight:600;letter-spacing:-.02em}
 h2{font-size:18px;line-height:1.25;margin:28px 0 8px;font-weight:600}
 .sub{color:var(--mute);margin:0 0 14px;font-variant-numeric:tabular-nums}
@@ -49,10 +49,9 @@ ol.liste{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .tache .me .par{color:var(--doux)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c,var(--line2));flex:none}
 .chk{width:46px;height:46px;border-radius:50%;border:2px solid var(--mute);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0;color:var(--onAccent)}
-.chk svg{opacity:0}
 .tache.done{background:transparent;box-shadow:inset 0 0 0 1px var(--rule)}
-.tache.done .chk{background:var(--accent);border-color:var(--accent)}.tache.done .chk svg{opacity:1}
-.tache.done .ti{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.tache.done .chk{background:var(--accent);border-color:var(--accent)}
+.tache.done .ti{color:var(--mute)}
 .tache.done .num{color:var(--mute)}
 .tache.hors{opacity:.55}
 .limite{list-style:none;display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:6px 0 2px;text-transform:uppercase;letter-spacing:.05em}
@@ -106,16 +105,57 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:
 nav.tabs div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:720px;margin:0 auto;height:64px}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);text-decoration:none;font-size:12px}
 nav.tabs a[aria-current=page]{color:var(--accent);font-weight:600}
-nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;padding:3px 14px;box-sizing:content-box}
 /* feuille, message */
-.sheet{position:fixed;inset:0;background:rgb(0 0 0 / .6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0 / 0);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .card{width:100%;max-width:720px;max-height:90vh;overflow:auto;background:var(--plane);border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
 .card h3{font-size:21px;margin:0 0 6px;line-height:1.25}
 .card .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px;margin:0 0 12px}
 .card .txt{margin:0;font-size:16px;text-wrap:pretty}
 .card input[type=text],.card input[type=date],.card input[type=time],.card input[type=number],.card select,.card textarea.f{background:var(--bg)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));background:var(--doux);color:var(--onAccent);padding:10px 16px;border-radius:22px;font-size:15px;z-index:30;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;top:calc(12px + env(safe-area-inset-top));background:var(--doux);color:var(--onAccent);padding:10px 16px;border-radius:22px;font-size:15px;z-index:30;max-width:calc(100% - 32px)}
 .skel{height:64px;border-radius:var(--r);background:linear-gradient(90deg,var(--plane),transparent);opacity:.6}
+/* ---------- le mouvement (3.1) : rapide, discret, jamais de bleu ; coupé si le téléphone demande moins d'animations ---------- */
+*{-webkit-tap-highlight-color:transparent}
+::selection{background:rgb(236 106 88 / .35)}
+input,textarea{caret-color:var(--accent)}
+:root{--ressort:cubic-bezier(.34,1.45,.5,1);--file:cubic-bezier(.2,.8,.2,1)}
+/* appui : le doigt se sent, sans surbrillance */
+.tache .corps,.btn,.row,.fc,.chip,summary{transition:transform .14s var(--file)}
+.tache .corps:active,.btn:active,.row:active,.fc:active,summary:active{transform:scale(.97)}
+/* la liste : la coche se remplit, le trait se dessine, le titre se raye */
+.tache{transition:background-color .25s ease,box-shadow .25s ease,opacity .3s ease}
+.tache .num{transition:color .25s ease}
+.tache .ti{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:transparent;transition:color .25s ease,text-decoration-color .3s ease .05s}
+.tache.done .ti{text-decoration-color:currentColor}
+.chk{transition:transform .14s var(--file),background-color .2s ease,border-color .2s ease}
+.chk:active{transform:scale(.88)}
+.chk svg path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .28s ease .06s}
+.tache.done .chk svg path{stroke-dashoffset:0}
+.chk.pop{animation:pop .4s var(--ressort)}
+@keyframes pop{0%{transform:scale(.82)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+.entree{animation:monte .38s var(--file) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes monte{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+details[open]>:not(summary){animation:monte .28s var(--file)}
+/* feuilles : elles montent du bas, et se ferment en les glissant vers le bas */
+.sheet{transition:background-color .26s ease}
+.sheet.ouverte{background:rgb(0 0 0 / .6)}
+.card{transform:translateY(100%);transition:transform .34s var(--file);overscroll-behavior:contain}
+.sheet.ouverte .card{transform:none}
+.card .poignee{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:-8px auto 14px}
+/* message */
+.toast{transition:opacity .22s ease,transform .3s var(--file)}
+.toast.cache{opacity:0;transform:translate(-50%,-14px)}
+/* barre du bas : une pastille glisse d'un onglet à l'autre, l'icône saute */
+nav.tabs div{position:relative}
+nav.tabs .pastille{position:absolute;top:9px;left:0;width:calc(100% / 3);height:28px;display:flex;justify-content:center;pointer-events:none}
+nav.tabs .pastille i{display:block;width:64px;height:28px;border-radius:99px;background:var(--plane2)}
+nav.tabs a{position:relative;z-index:1;transition:color .25s ease,transform .14s var(--file)}
+nav.tabs a:active{transform:scale(.94)}
+nav.tabs a.saut svg{animation:saut .45s var(--ressort)}
+@keyframes saut{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-2px)}100%{transform:scale(1)}}
+.coeurs{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:40}
+.coeurs svg{position:absolute;left:-10px;top:-10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important;transition-delay:0s!important}}
 @media (max-width:380px){.tache{grid-template-columns:28px minmax(0,1fr) 46px}.tache .ti{font-size:16px}}
 </style>
 </head>
@@ -150,13 +190,14 @@ nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;pa
 </main>
 
 <nav class="tabs" aria-label="Sections"><div>
+  <span class="pastille" aria-hidden="true"><i></i></span>
   <a href="#soir" data-tab="soir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Ce soir</a>
   <a href="#echeances" data-tab="echeances"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Échéances</a>
   <a href="#reglages" data-tab="reglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</a>
 </div></nav>
 
 <div class="sheet" id="sheet" hidden><div class="card" id="sheetCard" role="dialog" aria-modal="true"></div></div>
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="toast cache" id="toast" role="status"></div>
 
 <script src="liste.js"></script>
 <script src="web.js"></script>
@@ -165,7 +206,7 @@ nav.tabs a[aria-current=page] svg{background:var(--plane2);border-radius:99px;pa
 const L = window.VannaListe;
 const NAT = window.VannaNatif || null;     // l'appli Android (absente sur l'iPhone)
 const FOND = !!window.VANNA_FOND;          // l'appli Android sans écran : synchroniser, publier, rendre la main
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nowISO = () => new Date().toISOString();
@@ -175,13 +216,48 @@ const TICK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke
 
 const S = {
   db: null, D: L.parisNow().date, cfgDoc: null, cfg: L.withDefaults({}), items: [], coches: [],
-  evPartage: [], evPartageDoc: null, evNatif: null, moi: '', view: 'soir', liste: null, echPlus: false,
+  evPartage: [], evPartageDoc: null, evNatif: null, moi: '', view: 'soir', liste: null, echPlus: false, entree: true, semainesAnim: false,
   pret: { cfg: false, items: false, coches: false, agenda: false }
 };
 
 /* ---------- petites aides ---------- */
 let toastT = null;
-function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 3200); }
+function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.remove('cache'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('cache'); }, ms || 3200); }
+const moinsDeMouvement = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// Un petit retour sous le doigt (appli Android) : coche, décoche, tout est fait.
+function vibrer(t) { try { if (NAT && NAT.vibrer) NAT.vibrer(t); } catch (e) { } }
+function rejouer(el, cls) { if (!el || moinsDeMouvement()) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+document.addEventListener('animationend', ev => {
+  const n = ev.animationName, el = ev.target;
+  if (n === 'pop') el.classList.remove('pop');
+  else if (n === 'saut') { const a = el.closest('a'); if (a) a.classList.remove('saut'); }
+  else if (n === 'monte' && el.classList) el.classList.remove('entree');
+});
+// Tout est fait : des cœurs, comme sur le logo, montent depuis la dernière coche, et le logo bat.
+const COEUR = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+function feterFin(el) {
+  vibrer('fin');
+  if (moinsDeMouvement()) return;
+  const r = (el || $('#soirEtat')).getBoundingClientRect(), box = document.createElement('div'), couleurs = ['#ec6a58', '#ffd9d4', '#f5a880'];
+  box.className = 'coeurs';
+  box.style.transform = 'translate(' + (r.left + r.width / 2) + 'px,' + (r.top + r.height / 2) + 'px)';
+  for (let i = 0; i < 14; i++) {
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sv.setAttribute('width', '20'); sv.setAttribute('height', '20'); sv.setAttribute('viewBox', '0 0 24 24');
+    sv.innerHTML = '<path fill="' + couleurs[i % 3] + '" d="' + COEUR + '"/>';
+    box.appendChild(sv);
+    const a = -Math.PI / 2 + (Math.random() - .5) * 1.9, d = 70 + Math.random() * 100, dx = Math.cos(a) * d, dy = Math.sin(a) * d, rot = (Math.random() - .5) * 70, sc = .55 + Math.random() * .7;
+    sv.animate([
+      { transform: 'translate(0,0) scale(.3)', opacity: 1 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ') rotate(' + rot + 'deg)', opacity: 1, offset: .65 },
+      { transform: 'translate(' + (dx * 1.12) + 'px,' + (dy - 40) + 'px) scale(' + (sc * .8) + ') rotate(' + rot + 'deg)', opacity: 0 }
+    ], { duration: 1050 + Math.random() * 450, delay: Math.random() * 140, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 1900);
+  const logo = $('.brand .logo');
+  if (logo) logo.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: .2 }, { transform: 'scale(.95)', offset: .42 }, { transform: 'scale(1.1)', offset: .62 }, { transform: 'scale(1)' }], { duration: 950, easing: 'ease-out' });
+}
 function subj(s) { return S.cfg.subjects[s] || S.cfg.subjects.autre; }
 function sw(s) { return '<i class="sw" style="--c:' + esc(subj(s).color) + '"></i>'; }
 function cdText(d) { const n = L.diffDays(S.D, d); return n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : n < 0 ? 'il y a ' + (-n) + ' j' : 'dans ' + n + ' j'; }
@@ -225,10 +301,16 @@ async function cocherSur(D, key, fait, at) {
 }
 async function basculer(key) {
   const co = cochesDu(S.D), fait = !co[key];
-  // retour immédiat à l'écran, l'enregistrement suit
+  const restaient = S.liste ? S.liste.taches.filter(t => !co[t.key]).length : 0;
+  // retour immédiat à l'écran (la coche se remplit), l'enregistrement suit
   if (fait) S.coches.push({ id: cocheId(S.D, key), date: S.D, key: key, par: S.moi, at: nowISO() });
   else S.coches = S.coches.filter(c => !(c.date === S.D && c.key === key));
-  render(); publier();
+  vibrer(fait ? 'coche' : 'decoche');
+  const li = S.view === 'soir' ? document.querySelector('#soirListe li.tache[data-key="' + CSS.escape(key) + '"]') : null;
+  if (fait && li) rejouer(li.querySelector('.chk'), 'pop');
+  if (S.view === 'soir') draw(); else render();
+  publier();
+  if (fait && restaient === 1 && S.view === 'soir') setTimeout(() => feterFin(li && li.querySelector('.chk')), 180);
   await cocherSur(S.D, key, fait);
 }
 
@@ -290,33 +372,86 @@ function draw() {
   if (S.view === 'reglages' && !document.activeElement.closest('#setForm')) drawSet();
 }
 
-function ligneTache(t, co, e) {
-  const c = co[t.key], par = c && c.par && S.moi && c.par.toLowerCase() !== S.moi ? 'coché par ' + prenom(c.par) : '';
-  const hors = !c && e.depasse && t.n >= e.depasse && !e.fini;
-  return '<li class="tache' + (c ? ' done' : '') + (hors ? ' hors' : '') + '" data-key="' + esc(t.key) + '">' +
-    '<span class="num">' + t.n + '</span>' +
-    '<button class="corps" type="button" data-act="detail" data-key="' + esc(t.key) + '"><span class="ti">' + esc(t.title) + '</span>' +
-    '<span class="me">' + sw(t.subject) + '<span>' + esc(L.fmtDur(t.minutes)) + '</span>' + (t.avant ? '<span class="av">avant ' + esc(L.hText(t.avant)) + '</span>' : '') + (par ? '<span>·</span><span class="par">' + esc(par) + '</span>' : '') + '</span></button>' +
-    '<button class="chk" type="button" data-act="coche" data-key="' + esc(t.key) + '" aria-pressed="' + (c ? 'true' : 'false') + '" aria-label="' + esc((c ? 'Décocher : ' : 'Fait : ') + t.title) + '">' + TICK + '</button></li>';
+function ligneNeuve(t) {
+  const li = document.createElement('li');
+  li.className = 'tache';
+  li.dataset.key = t.key;
+  li.innerHTML = '<span class="num"></span><button class="corps" type="button" data-act="detail"><span class="ti"></span><span class="me"></span></button><button class="chk" type="button" data-act="coche">' + TICK + '</button>';
+  li.querySelector('.corps').dataset.key = t.key;
+  li.querySelector('.chk').dataset.key = t.key;
+  return li;
+}
+function majLigne(li, t, c, hors) {
+  li.classList.toggle('done', !!c);
+  li.classList.toggle('hors', !!hors);
+  const num = li.querySelector('.num'), ti = li.querySelector('.ti'), me = li.querySelector('.me'), chk = li.querySelector('.chk');
+  if (num.textContent !== String(t.n)) num.textContent = t.n;
+  if (ti.textContent !== t.title) ti.textContent = t.title;
+  const par = c && c.par && S.moi && c.par.toLowerCase() !== S.moi ? 'coché par ' + prenom(c.par) : '';
+  const meta = sw(t.subject) + '<span>' + esc(L.fmtDur(t.minutes)) + '</span>' + (t.avant ? '<span class="av">avant ' + esc(L.hText(t.avant)) + '</span>' : '') + (par ? '<span>·</span><span class="par">' + esc(par) + '</span>' : '');
+  if (me._h !== meta) { me.innerHTML = meta; me._h = meta; }
+  chk.setAttribute('aria-pressed', c ? 'true' : 'false');
+  chk.setAttribute('aria-label', (c ? 'Décocher : ' : 'Fait : ') + t.title);
+}
+function majListe(l, co, e) {
+  const ol = $('#soirListe'), anime = !moinsDeMouvement();
+  ol.querySelectorAll('.skel, .vide').forEach(x => x.remove());
+  if (!l.taches.length) {
+    ol.innerHTML = '<li class="vide' + (S.entree ? ' entree' : '') + '">' + esc(l.plages.length ? 'Rien d’urgent : profite, ou avance ce que tu veux.' : 'Pas de temps de travail prévu aujourd’hui.') + '</li>';
+    S.entree = false;
+    return;
+  }
+  // FLIP : où étaient les lignes avant la mise à jour
+  const avant = new Map();
+  if (!S.entree && anime) ol.querySelectorAll('li.tache, li.limite').forEach(li => avant.set(li.dataset.key || '§limite', li.getBoundingClientRect().top));
+  let limite = ol.querySelector('li.limite');
+  const ordre = [], neuves = new Set();
+  l.taches.forEach(t => {
+    const c = co[t.key], hors = !c && e.depasse && t.n >= e.depasse && !e.fini;
+    if (e.depasse && t.n === e.depasse && !e.fini && !c) {
+      if (!limite) { limite = document.createElement('li'); limite.className = 'limite'; neuves.add(limite); }
+      limite.textContent = 'Au-delà, ça ne rentre plus ' + (l.jour.cours ? 'ce soir' : 'aujourd’hui');
+      ordre.push(limite);
+    }
+    let li = ol.querySelector('li.tache[data-key="' + CSS.escape(t.key) + '"]');
+    if (!li) { li = ligneNeuve(t); neuves.add(li); }
+    majLigne(li, t, c, hors);
+    ordre.push(li);
+  });
+  // Ne déplacer une ligne que si l'ordre change : une ligne déplacée perdrait sa transition (coche, rature).
+  Array.from(ol.children).forEach(li => { if (ordre.indexOf(li) < 0) li.remove(); });
+  const rangs = ordre.filter(li => li !== limite), presents = Array.from(ol.children).filter(li => li.classList.contains('tache'));
+  if (rangs.length !== presents.length || rangs.some((li, i) => li !== presents[i])) rangs.forEach(li => ol.appendChild(li));
+  const iLim = ordre.indexOf(limite);
+  if (iLim >= 0) { const suivant = ordre[iLim + 1] || null; if (limite.parentNode !== ol || limite.nextElementSibling !== suivant) ol.insertBefore(limite, suivant); }
+  if (S.entree) { ordre.forEach((li, i) => { li.style.setProperty('--i', i); rejouer(li, 'entree'); }); S.entree = false; return; }
+  if (!anime) return;
+  ordre.forEach(li => {
+    const k = li.dataset.key || '§limite';
+    if (neuves.has(li) || !avant.has(k)) { li.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+    const dy = avant.get(k) - li.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
 }
 function drawSoir() {
-  if (!S.pret.cfg || !S.pret.items) return;
+  if (!S.pret.cfg || !S.pret.items || !S.pret.coches) return;
   const l = listeDu(S.D), co = cochesDu(S.D), e = L.etat(l, heureActuelle(), co);
   S.liste = l;
   $('#soirTitre').textContent = l.jour.cours ? 'Ce soir' : 'Aujourd’hui';
   const nb = l.taches.length;
   $('#soirSub').textContent = L.cap(L.fmtDayLong(S.D)) + (l.jour.label ? ' · ' + l.jour.label : '') + (nb ? ' · ' + nb + ' tâche' + (nb > 1 ? 's' : '') + ' · ' + L.fmtDur(l.total) : '');
   const et = $('#soirEtat');
+  const premiere = et.hidden;
   et.hidden = false;
-  et.className = 'etat' + (!nb || e.fini || !e.aFaire ? ' calme' : '');
-  const pl = l.plages.map(p => L.hText(p[0]) + '–' + L.hText(p[1])).join(', ');
-  et.innerHTML = '<b>' + esc(L.phrase(l, e)) + '</b>' + (pl ? '<span>Temps libre : ' + esc(pl) + (e.faites ? ' · ' + e.faites + ' faite' + (e.faites > 1 ? 's' : '') : '') + '</span>' : '');
-  let h = '';
-  l.taches.forEach(t => {
-    if (e.depasse && t.n === e.depasse && !e.fini && !co[t.key]) h += '<li class="limite">Au-delà, ça ne rentre plus ' + (l.jour.cours ? 'ce soir' : 'aujourd’hui') + '</li>';
-    h += ligneTache(t, co, e);
-  });
-  $('#soirListe').innerHTML = h || '<li class="vide">' + esc(l.plages.length ? 'Rien d’urgent : profite, ou avance ce que tu veux.' : 'Pas de temps de travail prévu aujourd’hui.') + '</li>';
+  et.classList.toggle('calme', !nb || e.fini || !e.aFaire);
+  if (!et.querySelector('b')) et.innerHTML = '<b></b><span></span>';
+  const pl = l.plages.map(p => L.hText(p[0]) + '–' + L.hText(p[1])).join(', '), b = et.querySelector('b'), sp = et.querySelector('span'), ph = L.phrase(l, e);
+  // la phrase change (une coche, le temps qui passe) : elle remonte en fondu
+  if (b.textContent !== ph) { const avait = b.textContent; b.textContent = ph; if (avait && !moinsDeMouvement()) b.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+  sp.textContent = pl ? 'Temps libre : ' + pl + (e.faites ? ' · ' + e.faites + ' faite' + (e.faites > 1 ? 's' : '') : '') : '';
+  sp.hidden = !pl;
+  if (premiere) rejouer(et, 'entree');
+  majListe(l, co, e);
   $('#soirNotes').innerHTML = l.notes.slice(0, 3).map(n => '<li>' + esc(n) + '</li>').join('');
   drawDemain();
 }
@@ -408,6 +543,15 @@ function drawEch() {
   const faits = S.items.filter(i => !ouvert(i) && i.updatedAt && (Date.now() - Date.parse(i.updatedAt)) < 21 * 864e5);
   if (faits.length) h += '<details><summary>Fait récemment (' + faits.length + ')</summary><ul class="list">' + faits.map(i => rowHTML(null, i)).join('') + '</ul></details>';
   $('#echList').innerHTML = h;
+  if (S.entree) {
+    let i = 0;
+    document.querySelectorAll('#echChips .chip, #echList > h2, #echList > ul.list:first-of-type > li').forEach(el => { if (i < 14) { el.style.setProperty('--i', i++); rejouer(el, 'entree'); } });
+    S.entree = false;
+  }
+  if (S.semainesAnim) {
+    document.querySelectorAll('#echList .frise .fw:not(.hd)').forEach((el, k) => { if (k >= 5) { el.style.setProperty('--i', k - 5); rejouer(el, 'entree'); } });
+    S.semainesAnim = false;
+  }
 }
 function jourSheet(d) {
   const open = S.items.filter(ouvert), rows = [];
@@ -487,6 +631,7 @@ function drawSet() {
     '<p class="fine" id="syncMsg" role="status"></p><div class="actions"><button class="btn small" type="button" data-act="syncMaintenant">Synchroniser</button><button class="btn small ghost" type="button" data-act="deconnexion">Se déconnecter</button></div></div>';
   h += '<p class="fine">Vanna ' + VERSION + (NAT && NAT.version ? ' · appli ' + esc(NAT.version()) : '') + '.</p>';
   $('#setForm').innerHTML = h;
+  if (S.entree) { document.querySelectorAll('#setForm .bloc').forEach((el, i) => { el.style.setProperty('--i', i); rejouer(el, 'entree'); }); S.entree = false; }
 }
 let setT = null;
 function lireReglages() {
@@ -518,11 +663,65 @@ function planifierReglages() {
 
 /* ---------- feuilles ---------- */
 let retourFocus = null;
-function openSheet(html) { retourFocus = document.activeElement; $('#sheetCard').innerHTML = html; $('#sheet').hidden = false; const f = $('#sheetCard').querySelector('h3'); if (f) { f.tabIndex = -1; f.focus(); } }
-function closeSheet() { $('#sheet').hidden = true; $('#sheetCard').innerHTML = ''; if (retourFocus && retourFocus.focus) try { retourFocus.focus(); } catch (e) { } }
+let fermeT = null;
+function openSheet(html) {
+  clearTimeout(fermeT);
+  const sh = $('#sheet'), card = $('#sheetCard');
+  if (sh.hidden) retourFocus = document.activeElement;
+  card.innerHTML = '<div class="poignee" aria-hidden="true"></div>' + html;
+  card.style.transform = ''; card.style.transition = ''; card.scrollTop = 0;
+  sh.hidden = false;
+  void sh.offsetWidth;            // la feuille part d'en bas, puis monte
+  sh.classList.add('ouverte');
+  const f = card.querySelector('h3');
+  if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); }
+}
+function closeSheet(vite) {
+  const sh = $('#sheet'), card = $('#sheetCard');
+  if (sh.hidden) return;
+  sh.classList.remove('ouverte');
+  card.style.transition = ''; card.style.transform = '';
+  clearTimeout(fermeT);
+  const fin = () => { sh.hidden = true; card.innerHTML = ''; };
+  if (vite || moinsDeMouvement()) fin(); else fermeT = setTimeout(fin, 320);
+  if (retourFocus && retourFocus.focus) try { retourFocus.focus({ preventScroll: true }); } catch (e) { }
+}
+// Glisser la feuille vers le bas pour la fermer (depuis la poignée, ou quand elle est en haut).
+(function () {
+  const card = $('#sheetCard');
+  let y0 = null, x0 = 0, dy = 0, t0 = 0, actif = false;
+  card.addEventListener('touchstart', ev => {
+    y0 = null;
+    if (ev.touches.length !== 1 || ev.target.closest('input,textarea,select')) return;
+    if (card.scrollTop > 0 && !ev.target.closest('.poignee')) return;
+    y0 = ev.touches[0].clientY; x0 = ev.touches[0].clientX; dy = 0; t0 = Date.now(); actif = false;
+  }, { passive: true });
+  card.addEventListener('touchmove', ev => {
+    if (y0 === null) return;
+    const d = ev.touches[0].clientY - y0, dx = Math.abs(ev.touches[0].clientX - x0);
+    if (!actif) {
+      if (d > 8 && d > dx) { actif = true; card.style.transition = 'none'; }
+      else { if (d < -4 || dx > 10) y0 = null; return; }
+    }
+    dy = Math.max(0, d);
+    card.style.transform = 'translateY(' + dy + 'px)';
+    ev.preventDefault();
+  }, { passive: false });
+  const fin = () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (!actif) return;
+    actif = false;
+    card.style.transition = '';
+    if (dy > 110 || dy / Math.max(1, Date.now() - t0) > .6) closeSheet();
+    else card.style.transform = '';
+  };
+  card.addEventListener('touchend', fin);
+  card.addEventListener('touchcancel', fin);
+})();
 // Bouton « retour » d'Android : fermer la feuille, puis revenir à Ce soir ; sinon l'appli se ferme.
 window.__vannaRetour = function () {
-  if (!$('#sheet').hidden) { closeSheet(); return true; }
+  if (!$('#sheet').hidden && $('#sheet').classList.contains('ouverte')) { closeSheet(); return true; }
   if (S.view !== 'soir') { location.hash = '#soir'; return true; }
   return false;
 };
@@ -541,7 +740,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'dmFini') { closeSheet(); await write('items/' + b.dataset.id, 'update', { status: 'done', doneAt: nowISO(), doneBy: 'manuel', updatedAt: nowISO() }); toast('DM terminé : il ne revient plus.'); }
   else if (a === 'jour') jourSheet(b.dataset.d);
   else if (a === 'nouvelle') itemSheet(null, b.dataset.d || '');
-  else if (a === 'echPlus') { S.echPlus = !S.echPlus; render(); }
+  else if (a === 'echPlus') { S.echPlus = !S.echPlus; S.semainesAnim = S.echPlus; render(); }
   else if (a === 'itemFait') {
     const f = $('#itemForm'), x = S.items.find(i => i.id === f.dataset.id); if (!x) return;
     closeSheet(); await write('items/' + x.id, 'update', ouvert(x) ? { status: 'done', doneAt: nowISO(), doneBy: 'manuel', updatedAt: nowISO() } : { status: 'open', doneAt: null, doneBy: null, updatedAt: nowISO() });
@@ -566,7 +765,30 @@ window.__vannaReveil = function () { verifierJour(); lireAgendaNatif(); cochesDu
 
 /* ---------- navigation, jour qui change ---------- */
 const VUES = ['soir', 'echeances', 'reglages'];
-function route() { const h = (location.hash || '').slice(1); S.view = VUES.indexOf(h) >= 0 ? h : 'soir'; if (!$('#sheet').hidden) closeSheet(); render(); window.scrollTo(0, 0); }
+let vueAffichee = null;
+function bougerPastille(i, anime) {
+  const p = $('nav.tabs .pastille');
+  if (!p) return;
+  const de = p.style.transform || 'translateX(0%)', vers = 'translateX(' + (i * 100) + '%)';
+  p.style.transform = vers;
+  if (!anime || de === vers || moinsDeMouvement()) return;
+  p.animate([{ transform: de }, { transform: vers }], { duration: 440, easing: 'cubic-bezier(.34,1.3,.5,1)' });
+  p.firstElementChild.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(1.4)', offset: .35 }, { transform: 'scaleX(1)' }], { duration: 440, easing: 'ease-out' });
+}
+function route() {
+  const h = (location.hash || '').slice(1), vue = VUES.indexOf(h) >= 0 ? h : 'soir', avant = vueAffichee, change = avant !== null && avant !== vue;
+  S.view = vue;
+  if (!$('#sheet').hidden) closeSheet(true);
+  bougerPastille(VUES.indexOf(vue), change);
+  if (change) rejouer(document.querySelector('[data-tab="' + vue + '"]'), 'saut');
+  draw();
+  window.scrollTo(0, 0);
+  if (change && !moinsDeMouvement()) {
+    const sens = VUES.indexOf(vue) > VUES.indexOf(avant) ? 1 : -1;
+    $('#v-' + vue).animate([{ opacity: 0, transform: 'translateX(' + (sens * 28) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  vueAffichee = vue;
+}
 window.addEventListener('hashchange', route);
 function verifierJour() { const d = L.parisNow().date; if (d !== S.D) { S.D = d; lireAgendaNatif(); publier(); } }
 
